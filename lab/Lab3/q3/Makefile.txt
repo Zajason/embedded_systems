@@ -1,0 +1,21 @@
+CC      = gcc
+CFLAGS  = -Wall -g -fno-builtin
+ASFLAGS = -Wall -g
+LDFLAGS = -g
+TARGET  = string_manipulation.out
+
+all: $(TARGET)
+
+$(TARGET): string_manipulation.o my_string.o
+	$(CC) $(LDFLAGS) string_manipulation.o my_string.o -o $(TARGET)
+
+string_manipulation.o: string_manipulation.c
+	$(CC) $(CFLAGS) -c string_manipulation.c -o string_manipulation.o
+
+my_string.o: my_string.s
+	$(CC) $(ASFLAGS) -c my_string.s -o my_string.o
+
+clean:
+	rm -f *.o $(TARGET) *_len_out *_concat_out *_sorted_out
+
+.PHONY: all clean

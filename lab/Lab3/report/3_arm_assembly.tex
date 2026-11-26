@@ -1,0 +1,737 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[LGR,T1]{fontenc}
+    \usepackage[greek,english]{babel}
+    \usepackage{alphabeta}
+    \addto\captionsenglish{%
+        \renewcommand{\abstractname}{Περίληψη}%
+        \renewcommand{\tablename}{Πίνακας}%
+        \renewcommand{\figurename}{Σχήμα}%
+    }
+\else
+    \usepackage{fontspec}
+    \usepackage[greek, bidi=basic, provide=*]{babel}
+    \babelprovide[import, onchar=ids fonts]{english}
+    \babelfont{rm}{Noto Sans}
+    \babelfont{sf}{Noto Sans}
+    \babelfont{tt}{Noto Sans Mono}
+\fi
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage[unicode]{hyperref}
+
+\setlength{\emergencystretch}{3em}
+
+\definecolor{codeborder}{rgb}{0.75, 0.78, 0.82}
+\definecolor{linkblue}{rgb}{0.10, 0.30, 0.65}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue
+}
+
+\title{
+    \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}\\
+    \large Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών\\
+    \vspace{0.3cm}
+    \textbf{Σχεδίαση Ενσωματωμένων Συστημάτων}\\
+    \vspace{0.2cm}
+    \Large 3η Εργαστηριακή Αναφορά: Προγραμματισμός σε Assembly του Επεξεργαστή ARM
+}
+\author{ΜΕΤΣΗΣ ΑΧΙΛΛΕΑΣ-ΟΔΥΣΣΕΑΣ 03117403 , ΙΑΣΩΝ-ΔΑΝΙΗΛ ΖΑΚΥΝΘΙΝΟΣ 03123408}
+\date{Νοέμβριος 2026}
+
+\begin{document}
+
+\maketitle
+
+\vspace{0.3cm}
+
+\begin{abstract}
+Στην παρούσα εργαστηριακή άσκηση μελετάται ο προγραμματισμός χαμηλού επιπέδου σε συμβολική γλώσσα (assembly) της αρχιτεκτονικής ARM σε περιβάλλον Linux μέσω του εξομοιωτή QEMU. Ιδιαίτερη έμφαση δίνεται στην αξιοποίηση των χαρακτηριστικών του συνόλου εντολών ARM (εκτέλεση υπό συνθήκη, δεικτοδότηση με μετα-αύξηση, πράξεις σε επίπεδο bit) για την παραγωγή συμπαγούς και αποδοτικού κώδικα, στην απευθείας χρήση κλήσεων συστήματος (Linux ARM EABI system calls), στην επικοινωνία μεταξύ host και guest μέσω εικονικής σειριακής θύρας, καθώς και στη διασύνδεση κώδικα C με εξωτερικές συναρτήσεις ARM assembly.
+
+Τα ερωτήματα της άσκησης που αναλύονται και υλοποιούνται στην αναφορά είναι:
+\begin{enumerate}
+    \item \textbf{Μετατροπή εισόδου από τερματικό:} Πρόγραμμα συνεχούς λειτουργίας σε ARM assembly που διαβάζει συμβολοσειρές έως 32 χαρακτήρων και εφαρμόζει μετασχηματισμό γραμμάτων και ψηφίων μέσω ελαχιστοποιημένης συνάρτησης μετατροπής.
+    \item \textbf{Σειριακή επικοινωνία host--guest:} Ζεύγος προγραμμάτων (C στον host, ARM assembly στον guest) που ανταλλάσσουν δεδομένα μέσω εικονικής σειριακής θύρας (\texttt{/dev/pts/*} $\leftrightarrow$ \texttt{/dev/ttyAMA0}) για τον υπολογισμό του συχνότερου χαρακτήρα μιας συμβολοσειράς.
+    \item \textbf{Σύνδεση κώδικα C με ARM assembly:} Αντικατάσταση των συναρτήσεων \texttt{strlen}, \texttt{strcpy}, \texttt{strcat} και \texttt{strcmp} της βιβλιοθήκης \texttt{string.h} στο πρόγραμμα \texttt{string\_manipulation.c} με ισοδύναμες συναρτήσεις σε ARM assembly, με ξεχωριστή μεταγλώττιση και σύνδεση μέσω \texttt{Makefile}.
+\end{enumerate}
+\end{abstract}
+
+
+
+% =============================================================================
+\section{Ερώτημα 1: Μετατροπή Εισόδου από Τερματικό}
+% =============================================================================
+
+\subsection{Προδιαγραφές και Σκεπτικό Υλοποίησης}
+
+Το πρόγραμμα \texttt{lab3.ask1..s} λειτουργεί σε συνεχή βρόχο, ζητά από τον χρήστη μια συμβολοσειρά έως 32 χαρακτήρων (αγνοώντας τυχόν επιπλέον χαρακτήρες μέχρι την αλλαγή γραμμής \texttt{\textbackslash n}), εφαρμόζει τον ζητούμενο μετασχηματισμό μέσω ξεχωριστής συνάρτησης \texttt{transform} και εκτυπώνει το αποτέλεσμα. Ο τερματισμός γίνεται όταν η είσοδος έχει μήκος ακριβώς 1 και αποτελείται από τον χαρακτήρα \texttt{'Q'} ή \texttt{'q'} (ή σε περίπτωση EOF).
+
+Ο αλγόριθμος της μετατροπής βασίζεται στον ελεγχό του αριθμού αν είναι 4 η μικροτερός οπου προσθέτουμε το 5. Aν ειναι μεγαλύτερος του 4 αφαιρούμε 5. Στον πίνακα \texttt{ASCII} τα πεζά με τα κεφαλαία διαφέρουν ακριβώς 32( 0Χ20) δηλαδή διαφέρουν στο 5ο \texttt{bit}.Με την μάσκα 0Χ20 κανούμε 1 το 5ο \texttt{bit} σε ενα αντίγραφο ,τωρα ξέρουμε οτι αν είναι γράμμα είναι πεζό. Aφαιρούμε 97 για να πάμε στο διάστημα [0,25]. Ελέγχουμε αν πράγματι είμαστε σε αυτό το διάστημα. Αν είναι οντώς τότε αντιστρέφουμε ξανα το 5ο \texttt{bit}.
+
+Η επικοινωνία με το τερματικό υλοποιείται εξ ολοκλήρου με κλήσεις συστήματος του Linux (\texttt{sys\_read = 3}, \texttt{sys\_write = 4}, \texttt{sys\_exit = 1}), αποφεύγοντας την εξάρτηση από τη βιβλιοθήκη εισόδου/εξόδου της C. Τα βασικά σχεδιαστικά σημεία είναι:
+\begin{enumerate}
+    \item \textbf{Ανάγνωση με αποκοπή στους 32 χαρακτήρες:} Ο βρόχος \texttt{read\_loop} διαβάζει 1 byte τη φορά από το \texttt{stdin} μέχρι να συναντήσει \texttt{\textbackslash n}. Η σύγκριση \texttt{cmp r5, \#32} ακολουθείται από τις υπό συνθήκη εντολές \texttt{strltb r3, [r4, r5]} και \texttt{addlt r5, r5, \#1}: όσο το πλήθος αποθηκευμένων χαρακτήρων είναι μικρότερο από 32, ο χαρακτήρας γράφεται στον \texttt{buffer} και ο μετρητής αυξάνεται, ενώ όλοι οι υπόλοιποι χαρακτήρες της γραμμής καταναλώνονται από το ρεύμα εισόδου χωρίς να αλλοιώνουν τη μνήμη. Στο τέλος τοποθετείται ο τερματικός χαρακτήρας \texttt{\textbackslash 0}.
+    \item \textbf{Συμπαγής έλεγχος τερματισμού:} Αν \texttt{r5 == 1}, εφαρμόζεται η μάσκα \texttt{orr r3, r3, \#0x20} στον πρώτο χαρακτήρα, η οποία θέτει το 5ο bit σε 1 και μετατρέπει το \texttt{'Q'} (\texttt{0x51}) σε \texttt{'q'} (\texttt{0x71}), επιτρέποντας τον έλεγχο και των δύο περιπτώσεων με μία μόνο σύγκριση (\texttt{cmp r3, \#'q'}).
+    \item \textbf{Ελαχιστοποίηση του σώματος της \texttt{transform}:} Η συνάρτηση μετατροπής δέχεται στον \texttt{r0} τον δείκτη της null-terminated συμβολοσειράς και τη μετασχηματίζει επιτόπου (in-place) σε μόλις \textbf{15 εντολές ARM}, χωρίς χρήση στοίβας (χρησιμοποιεί μόνο τους \texttt{r0}--\texttt{r2}).
+\end{enumerate}
+
+\subsection{Τεχνικές Βελτιστοποίησης της Συνάρτησης \texttt{transform}}
+
+Η ελαχιστοποίηση του μεγέθους της \texttt{transform} βασίζεται σε πέντε τεχνικές του συνόλου εντολών ARM, οι οποίες συνοψίζονται στον Πίνακα~\ref{tab:q1_opt}.
+
+\begin{table}[H]
+\centering
+\caption{Τεχνικές ARM ISA που χρησιμοποιήθηκαν για την ελαχιστοποίηση της \texttt{transform} (15 εντολές).}
+\label{tab:q1_opt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.8cm}X@{}}
+\toprule
+Στάδιο & Εντολές ARM & Λειτουργία και κέρδος \\
+\midrule
+Έλεγχος τέλους & \texttt{cmp r1, \#0}; \texttt{bxeq lr} & Επιστροφή υπό συνθήκη σε μία εντολή χωρίς ξεχωριστή ετικέτα εξόδου. \\
+\addlinespace[3pt]
+Έλεγχος ψηφίου & \texttt{sub r2, r1, \#'0'}; \texttt{cmp r2, \#9}; \texttt{bhi check\_alpha} & Ενιαίος έλεγχος εύρους \texttt{['0','9']} με unsigned σύγκριση: χαρακτήρες $< \texttt{'0'}$ προκαλούν underflow σε μεγάλους θετικούς ($> 9$). \\
+\addlinespace[3pt]
+Μετατόπιση ψηφίων & \texttt{cmp r2, \#4}; \texttt{addle r1, r1, \#5}; \texttt{subgt r1, r1, \#5} & Χαρτογράφηση \texttt{'0'-'4'} $\rightarrow$ \texttt{'5'-'9'} και \texttt{'5'-'9'} $\rightarrow$ \texttt{'0'-'4'} χωρίς καμία διακλάδωση. \\
+\addlinespace[3pt]
+Μετατροπή γραμμάτων & \texttt{orr r2, r1, \#0x20}; \texttt{sub r2, r2, \#'a'}; \texttt{cmp r2, \#25}; \texttt{eorls r1, r1, \#0x20} & Ενιαίος έλεγχος \texttt{['A','Z']} $\cup$ \texttt{['a','z']} με μάσκα bit 5 και υπό συνθήκη αντιστροφή κεφαλαίου/πεζού (\texttt{EOR \#0x20}) χωρίς διακλάδωση. \\
+\addlinespace[3pt]
+Εγγραφή \& προώθηση & \texttt{strb r1, [r0], \#1} & Αποθήκευση του αποτελέσματος και μετα-αύξηση του δείκτη \texttt{r0} σε μία εντολή. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ενδεικτικά, για τη συμβολοσειρά εισόδου της εκφώνησης \texttt{\#\#asd123\$X8B5mnjL9!}, οι μη αλφαριθμητικοί χαρακτήρες (\texttt{\#}, \texttt{\$}, \texttt{!}) παραμένουν αμετάβλητοι, τα γράμματα αλλάζουν πεζότητα (\texttt{asd} $\rightarrow$ \texttt{ASD}, \texttt{X} $\rightarrow$ \texttt{x}, \texttt{B} $\rightarrow$ \texttt{b}, \texttt{mnj} $\rightarrow$ \texttt{MNJ}, \texttt{L} $\rightarrow$ \texttt{l}) και τα ψηφία μετατοπίζονται κυκλικά κατά 5 (\texttt{123} $\rightarrow$ \texttt{678}, \texttt{8} $\rightarrow$ \texttt{3}, \texttt{5} $\rightarrow$ \texttt{0}, \texttt{9} $\rightarrow$ \texttt{4}), παράγοντας την έξοδο \texttt{\#\#ASD678\$x3b0MNJl4!}.
+
+\subsection{Πηγαίος Κώδικας Ερωτήματος 1 (\texttt{lab3.ask1..s})}
+
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, numbers=left, numbersep=6pt, fontsize=\footnotesize, tabsize=4]
+.data
+prompt:     .asciz "Input a string of up to 32 chars long: "
+prompt_len  = . - prompt - 1
+
+res_msg:    .asciz "Result is: "
+res_len     = . - res_msg - 1
+
+exit_msg:   .asciz "Exiting....\n"
+exit_len    = . - exit_msg - 1
+
+newline:    .byte '\n'
+
+.bss
+.align 4
+buffer:     .skip 33        @ 32 χαρακτήρες + 1 για το null terminator ('\0')
+char_tmp:   .skip 1         @ Προσωρινός χώρος για ανάγνωση 1 byte
+
+.text
+.align 4
+.global main
+.type main, %function
+
+main:
+main_loop:
+    @ 1. Εκτύπωση μηνύματος προτροπής (sys_write)
+    mov r7, #4
+    mov r0, #1              @ stdout
+    ldr r1, =prompt
+    mov r2, #prompt_len
+    svc #0
+
+    @ 2. Ανάγνωση εισόδου έως '\n' (αποθήκευση έως 32 χαρακτήρων)
+    ldr r4, =buffer         @ r4 = δείκτης στην αρχή του buffer
+    mov r5, #0              @ r5 = μετρητής αποθηκευμένων χαρακτήρων
+
+read_loop:
+    mov r7, #3              @ sys_read
+    mov r0, #0              @ stdin
+    ldr r1, =char_tmp
+    mov r2, #1              @ ανάγνωση 1 byte
+    svc #0
+
+    cmp r0, #0              @ Έλεγχος για EOF ή σφάλμα
+    ble exit_prog
+
+    ldrb r3, [r1]           @ Φόρτωση του χαρακτήρα που διαβάστηκε
+    cmp r3, #'\n'           @ Τέλος γραμμής;
+    beq read_done
+
+    cmp r5, #32             @ Αν έχουμε ήδη 32 χαρακτήρες, αγνόησε τους υπόλοιπους
+    strltb r3, [r4, r5]     @ Αποθήκευση μόνο αν r5 < 32
+    addlt r5, r5, #1        @ Αύξηση μετρητή μόνο αν r5 < 32
+    b read_loop
+
+read_done:
+    mov r3, #0
+    strb r3, [r4, r5]       @ Προσθήκη null terminator ('\0')
+
+    @ 3. Έλεγχος τερματισμού: μήκος == 1 και χαρακτήρας 'Q' ή 'q'
+    cmp r5, #1
+    bne do_transform
+    ldrb r3, [r4]
+    orr r3, r3, #0x20       @ Μετατροπή 'Q' -> 'q'
+    cmp r3, #'q'
+    beq exit_prog
+
+do_transform:
+    @ 4. Κλήση της συνάρτησης μετατροπής
+    mov r0, r4              @ Όρισμα: διεύθυνση του buffer
+    bl transform
+
+    @ 5. Εκτύπωση "Result is: "
+    mov r7, #4
+    mov r0, #1
+    ldr r1, =res_msg
+    mov r2, #res_len
+    svc #0
+
+    @ Εκτύπωση μετασχηματισμένης συμβολοσειράς
+    mov r7, #4
+    mov r0, #1
+    mov r1, r4
+    mov r2, r5              @ Μήκος συμβολοσειράς
+    svc #0
+
+    @ Εκτύπωση αλλαγής γραμμής
+    mov r7, #4
+    mov r0, #1
+    ldr r1, =newline
+    mov r2, #1
+    svc #0
+
+    b main_loop
+
+exit_prog:
+    @ Εκτύπωση "Exiting...." και τερματισμός (sys_exit)
+    mov r7, #4
+    mov r0, #1
+    ldr r1, =exit_msg
+    mov r2, #exit_len
+    svc #0
+
+    mov r7, #1              @ sys_exit
+    mov r0, #0              @ exit code 0
+    svc #0
+
+@ =====================================================================
+@ Συνάρτηση: transform(char *str)
+@ Όρισμα: r0 = δείκτης σε null-terminated συμβολοσειρά
+@ Ελαχιστοποιημένο σώμα (15 εντολές) με χρήση ARM conditional execution
+@ =====================================================================
+.type transform, %function
+transform:
+    ldrb r1, [r0]           @ Φόρτωση τρέχοντος χαρακτήρα
+    cmp r1, #0              @ Έλεγχος για '\0'
+    bxeq lr                 @ Επιστροφή αν τελείωσε η συμβολοσειρά
+
+    sub r2, r1, #'0'        @ Έλεγχος αν είναι ψηφίο '0'-'9'
+    cmp r2, #9              @ Unsigned σύγκριση (καλύπτει < '0' και > '9')
+    bhi check_alpha         @ Αν δεν είναι ψηφίο, έλεγξε αν είναι γράμμα
+
+    cmp r2, #4              @ Διαχωρισμός ['0'-'4'] και ['5'-'9']
+    addle r1, r1, #5        @ '0'-'4' -> '5'-'9'
+    subgt r1, r1, #5        @ '5'-'9' -> '0'-'4'
+    b store_char
+
+check_alpha:
+    orr r2, r1, #0x20       @ Φέρνει 'A'-'Z' σε 'a'-'z' (τα 'a'-'z' μένουν ίδια)
+    sub r2, r2, #'a'        @ Έλεγχος εύρους ['a'-'z']
+    cmp r2, #25             @ Unsigned σύγκριση (0..25)
+    eorls r1, r1, #0x20     @ Αν είναι γράμμα, αντιστροφή bit 5 (A<->a)
+
+store_char:
+    strb r1, [r0], #1       @ Αποθήκευση και αύξηση δείκτη r0 κατά 1
+    b transform
+\end{Verbatim}
+
+% =============================================================================
+\section{Ερώτημα 2: Επικοινωνία Host και Guest μέσω Εικονικής Σειριακής Θύρας}
+% =============================================================================
+
+\subsection{Ρύθμιση Εικονικής Σειριακής Θύρας και Πρωτόκολλο Επικοινωνίας}
+
+Για τη σειριακή επικοινωνία επιλέχθηκε η πρώτη μέθοδος της εκφώνησης: η εκκίνηση του \texttt{qemu-system-arm} με το όρισμα \texttt{-serial pty}. Το QEMU δημιουργεί αυτόματα ένα ψευδοτερματικό (pseudoterminal) στο σύστημα αρχείων του host (π.χ.\ \texttt{/dev/pts/7}) και το συνδέει με την πρώτη εικονική σειριακή θύρα του guest (\texttt{/dev/ttyAMA0}).
+
+Προϋπόθεση για την απρόσκοπτη λειτουργία της θύρας στον guest είναι η απενεργοποίηση της διεργασίας \texttt{getty} που δεσμεύει την \texttt{ttyAMA0}, σχολιάζοντας με \texttt{\#} τη γραμμή:
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, fontsize=\footnotesize]
+#T0:23:respawn:/sbin/getty -L ttyAMA0 9600 vt100
+\end{Verbatim}
+στο αρχείο \texttt{/etc/inittab} και επανεκκινώντας το εικονικό μηχάνημα.
+
+Για την αποφυγή αλλοιώσεων χαρακτήρων (όπως echo, canonical line buffering ή μετατροπή \texttt{CR/LF}) και τα δύο άκρα παραμετροποιούνται με κοινές ρυθμίσεις \texttt{termios}: \textbf{raw mode}, \textbf{9600 baud}, \textbf{8N1} και blocking ανάγνωση. Το πρωτόκολλο ανταλλαγής μηνυμάτων είναι απλό και αξιόπιστο:
+\begin{itemize}
+    \item \textbf{Host $\rightarrow$ Guest:} Ο host διαβάζει από τον χρήστη συμβολοσειρά έως 64 χαρακτήρων, βεβαιώνεται ότι τελειώνει στον χαρακτήρα οριοθέτησης \texttt{\textbackslash n} και την αποστέλλει στη σειριακή θύρα.
+    \item \textbf{Guest $\rightarrow$ Host:} Αφού λάβει τη γραμμή, ο guest υπολογίζει τον συχνότερο χαρακτήρα (εξαιρώντας το κενό, ASCII 32, με tie-break τον μικρότερο κωδικό ASCII) και επιστρέφει ακριβώς 2 bytes: το πρώτο περιέχει τον κωδικό ASCII του χαρακτήρα και το δεύτερο το πλήθος εμφανίσεών του (το οποίο είναι το πολύ 64 και χωράει σε ένα unsigned byte).
+\end{itemize}
+
+\subsection{Υλοποίηση στον Host σε C (\texttt{host.c})}
+
+Το πρόγραμμα του host δέχεται ως όρισμα γραμμής εντολών τη διαδρομή του pseudoterminal (π.χ.\ \texttt{/dev/pts/7}) και το ανοίγει σε blocking λειτουργία με \texttt{open(argv[1], O\_RDWR | O\_NOCTTY)}. Μέσω των \texttt{tcgetattr}, \texttt{cfmakeraw}, \texttt{cfsetispeed}/\texttt{cfsetospeed} (\texttt{B9600}) και \texttt{tcsetattr} (\texttt{TCSANOW}) εφαρμόζει raw mode στα 9600 baud, ενώ η κλήση \texttt{tcflush(fd, TCIOFLUSH)} απορρίπτει τυχόν υπολειπόμενα δεδομένα που μπορεί να υπάρχουν στη σειριακή κατά το πρώτο άνοιγμα.
+
+Η ανάγνωση της εισόδου γίνεται με \texttt{fgets} σε πίνακα 66 bytes (64 χαρακτήρες + \texttt{\textbackslash n} + \texttt{\textbackslash 0}). Αν ο χρήστης εισαγάγει 64 χαρακτήρες ώστε να μη χωρά το \texttt{\textbackslash n} στην κλήση της \texttt{fgets}, το πρόγραμμα το προσθέτει ρητά στο τέλος ώστε ο guest να γνωρίζει πότε ολοκληρώθηκε το μήνυμα. Τέλος, η λήψη της απάντησης γίνεται μέσα σε βρόχο \texttt{while (bytes\_read < 2)}, ώστε να διασφαλίζεται η ανάγνωση και των δύο bytes ακόμα και αν η \texttt{read} επιστρέψει αρχικά μόνο ένα byte.
+
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, numbers=left, numbersep=6pt, fontsize=\footnotesize, tabsize=4]
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <termios.h>
+
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        printf("Usage: %s <serial_port> (e.g. /dev/pts/7)\n", argv[0]);
+        return 1;
+    }
+
+    // 1. Άνοιγμα σειριακής θύρας (blocking mode)
+    int fd = open(argv[1], O_RDWR | O_NOCTTY);
+    if (fd < 0) {
+        perror("Error opening serial port");
+        return 1;
+    }
+
+    // 2. Παραμετροποίηση termios (Raw mode, 9600 baud)
+    struct termios options;
+    tcgetattr(fd, &options);
+    cfmakeraw(&options);
+    cfsetispeed(&options, B9600);
+    cfsetospeed(&options, B9600);
+    tcsetattr(fd, TCSANOW, &options);
+
+    // Καθαρισμός τυχόν παλιών δεδομένων στον buffer
+    tcflush(fd, TCIOFLUSH);
+
+    // 3. Ανάγνωση string από τον χρήστη (έως 64 χαρακτήρες)
+    char input[66]; // 64 chars + '\n' + '\0'
+    printf("Please give a string to send to guest:\n");
+    if (fgets(input, sizeof(input), stdin) == NULL) {
+        close(fd);
+        return 1;
+    }
+
+    // Βεβαιωνόμαστε ότι τελειώνει σε '\n' για να ξέρει ο guest πότε να σταματήσει
+    size_t len = strlen(input);
+    if (len > 0 && input[len - 1] != '\n') {
+        input[len] = '\n';
+        len++;
+    }
+
+    // 4. Αποστολή string στον Guest
+    if (write(fd, input, len) < 0) {
+        perror("Error writing to serial port");
+        close(fd);
+        return 1;
+    }
+
+    // 5. Αναμονή για την απάντηση (2 bytes: [χαρακτήρας, συχνότητα])
+    unsigned char response[2];
+    int bytes_read = 0;
+    while (bytes_read < 2) {
+        int n = read(fd, response + bytes_read, 2 - bytes_read);
+        if (n < 0) {
+            perror("Error reading from serial port");
+            close(fd);
+            return 1;
+        }
+        bytes_read += n;
+    }
+
+    // 6. Εκτύπωση αποτελέσματος
+    printf("\nThe most frequent character is\n\"%c\"\nand it appeared %d times.\n",
+           response[0], response[1]);
+
+    close(fd);
+    return 0;
+}
+\end{Verbatim}
+
+\subsection{Υλοποίηση στον Guest σε ARM Assembly (\texttt{guest\_machine.s})}
+
+Το πρόγραμμα του guest έχει γραφεί εξ ολοκλήρου σε ARM assembly με απευθείας κλήσεις συστήματος (\texttt{sys\_open = 5}, \texttt{sys\_ioctl = 54}, \texttt{sys\_read = 3}, \texttt{sys\_write = 4}, \texttt{sys\_close = 6}, \texttt{sys\_exit = 1}). Η διάταξη της δομής \texttt{struct termios} στον επεξεργαστή ARM Linux (little-endian) και οι ρυθμίσεις που εφαρμόζονται μέσω \texttt{TCGETS} (\texttt{0x5401}) και \texttt{TCSETS} (\texttt{0x5402}) παρουσιάζονται στον Πίνακα~\ref{tab:q2_termios}. Οι αριθμητικές τιμές των σταθερών αντιστοιχούν στους ορισμούς του αρχείου \texttt{/usr/include/arm-linux-gnueabi/bits/termios.h} (μεταφρασμένες από οκταδικό σε δεκαεξαδικό σύστημα).
+
+\begin{table}[H]
+\centering
+\caption{Διάταξη μνήμης και παραμετροποίηση της δομής \texttt{struct termios} στο \texttt{guest\_machine.s}.}
+\label{tab:q2_termios}
+\begin{tabularx}{\textwidth}{@{}rllX@{}}
+\toprule
+Offset (B) & Πεδίο & Τιμή / Ενέργεια & Σκοπός \\
+\midrule
+0 & \texttt{c\_iflag} & \texttt{0x00000000} & Απενεργοποίηση επεξεργασίας εισόδου (raw mode). \\
+4 & \texttt{c\_oflag} & \texttt{0x00000000} & Απενεργοποίηση επεξεργασίας εξόδου (raw mode). \\
+8 & \texttt{c\_cflag} & \texttt{B9600 | CS8 | CREAD | CLOCAL} & Ρύθμιση 9600 baud (\texttt{0x0d}), 8 bits (\texttt{0x30}), ενεργοποίηση δέκτη (\texttt{0x80}) και τοπικής γραμμής (\texttt{0x800}). \\
+12 & \texttt{c\_lflag} & \texttt{0x00000000} & Απενεργοποίηση canonical mode και echo. \\
+17 & \texttt{c\_cc[VMIN]} & \texttt{1} & Blocking ανάγνωση τουλάχιστον 1 byte ανά \texttt{sys\_read}. \\
+18 & \texttt{c\_cc[VTIME]} & \texttt{0} & Χωρίς χρονικό όριο (timeout) μεταξύ bytes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Η επεξεργασία της συμβολοσειράς ακολουθεί τρία καθαρά βήματα:
+\begin{enumerate}
+    \item \textbf{Μηδενισμός και λήψη:} Μηδενίζεται ο πίνακας συχνοτήτων \texttt{freq[256]} και διαβάζονται bytes από την \texttt{/dev/ttyAMA0} στον \texttt{rx\_buf} έως τον χαρακτήρα \texttt{\textbackslash n} ή \texttt{\textbackslash r}, αποθηκεύοντας το πολύ 64 χαρακτήρες (\texttt{cmp r6, \#64}; \texttt{addlt r6, r6, \#1}) και τερματίζοντας με \texttt{\textbackslash 0}.
+    \item \textbf{Καταμέτρηση συχνοτήτων:} Για κάθε byte \texttt{c} του \texttt{rx\_buf}, αν \texttt{c == 32} (κενός χαρακτήρας) παραλείπεται, διαφορετικά αυξάνεται κατά 1 το στοιχείο \texttt{freq[c]}. Η πολυπλοκότητα είναι γραμμική $O(L)$ ως προς το μήκος $L$ της εισόδου.
+    \item \textbf{Εύρεση μέγιστου με tie-break:} Ο πίνακας \texttt{freq} σαρώνεται σειριακά με αύξοντα κωδικό ASCII από \texttt{0} έως \texttt{255}. Η ενημέρωση του βέλτιστου χαρακτήρα (\texttt{r2}) και της μέγιστης συχνότητας (\texttt{r3}) γίνεται μόνο σε \textit{γνήσια} ανισότητα (\texttt{cmp r12, r3}; \texttt{ble scan\_next}). Με αυτόν τον τρόπο, σε περίπτωση ισοβαθμίας διατηρείται αυτόματα ο χαρακτήρας με τον μικρότερο κωδικό ASCII. Για παράδειγμα, στη συμβολοσειρά \texttt{Hello host! Nice to meet you!} της εκφώνησης, ο χαρακτήρας \texttt{'e'} εντοπίζεται με μέγιστη συχνότητα 4 και αποστέλλονται στον host τα 2 bytes \texttt{[0x65, 0x04]}.
+\end{enumerate}
+
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, numbers=left, numbersep=6pt, fontsize=\footnotesize, tabsize=4]
+.data
+dev_path:   .asciz "/dev/ttyAMA0"
+
+@ Δομή termios (ARM Linux):
+@ c_iflag, c_oflag, c_cflag, c_lflag (4 words)
+@ c_line (1 byte), c_cc[32] (32 bytes), padding (3 bytes -> aligned to word)
+@ c_ispeed, c_ospeed (2 words)
+tio_old:    .space 64, 0
+tio_new:    .space 64, 0
+
+.bss
+.align 4
+freq:       .skip 256       @ Πίνακας συχνοτήτων για όλους τους κωδικούς byte 0..255
+rx_buf:     .skip 66        @ Buffer λήψης έως 64 chars + '\n' + '\0'
+tx_reply:   .skip 2         @ [0] = χαρακτήρας μέγιστης συχνότητας, [1] = πλήθος
+
+.text
+.align 4
+.global main
+.type main, %function
+
+@ Linux ARM EABI syscall numbers:
+@ sys_open  = 5
+@ sys_read  = 3
+@ sys_write = 4
+@ sys_close = 6
+@ sys_ioctl = 54
+@ TCGETS    = 0x5401
+@ TCSETS    = 0x5402
+@ O_RDWR    = 2, O_NOCTTY = 0x100
+
+main:
+    push {r4, r5, r6, r7, lr}
+
+    @ 1. Άνοιγμα /dev/ttyAMA0 με O_RDWR | O_NOCTTY (0x102)
+    mov r7, #5
+    ldr r0, =dev_path
+    mov r1, #0x102
+    mov r2, #0
+    svc #0
+    cmp r0, #0
+    blt prog_exit
+    mov r4, r0              @ r4 = serial fd
+
+    @ 2. Ανάγνωση τρεχουσών ρυθμίσεων termios (TCGETS) και ρύθμιση raw 9600 8N1
+    mov r7, #54             @ sys_ioctl
+    mov r0, r4
+    ldr r1, =0x5401         @ TCGETS
+    ldr r2, =tio_old
+    svc #0
+
+    @ Αντιγραφή tio_old -> tio_new
+    ldr r0, =tio_old
+    ldr r1, =tio_new
+    mov r2, #0
+cp_tio:
+    ldr r3, [r0, r2]
+    str r3, [r1, r2]
+    add r2, r2, #4
+    cmp r2, #64
+    blt cp_tio
+
+    @ Raw flags: c_iflag = 0, c_oflag = 0, c_lflag = 0
+    ldr r0, =tio_new
+    mov r1, #0
+    str r1, [r0, #0]        @ c_iflag = 0
+    str r1, [r0, #4]        @ c_oflag = 0
+    str r1, [r0, #12]       @ c_lflag = 0
+
+    @ c_cflag: B9600 (015 oct = 0x0d) | CS8 (060 oct = 0x30)
+    @          | CREAD (0x80) | CLOCAL (0x800)
+    ldr r2, [r0, #8]
+    bic r2, r2, #0x1f       @ καθαρισμός baud bits
+    bic r2, r2, #0x30       @ καθαρισμός CSIZE
+    orr r2, r2, #0x3d       @ CS8 | B9600
+    orr r2, r2, #0x880      @ CREAD | CLOCAL
+    str r2, [r0, #8]
+
+    @ VMIN = 1 (offset 17 = 5 + 12), VTIME = 0 (offset 18 = 5 + 13)
+    mov r2, #1
+    strb r2, [r0, #17]
+    mov r2, #0
+    strb r2, [r0, #18]
+
+    @ Εφαρμογή ρυθμίσεων (TCSETS)
+    mov r7, #54
+    mov r0, r4
+    ldr r1, =0x5402         @ TCSETS
+    ldr r2, =tio_new
+    svc #0
+
+    @ 3. Μηδενισμός πίνακα συχνοτήτων (256 bytes)
+    ldr r0, =freq
+    mov r1, #0
+    mov r2, #0
+clr_freq:
+    strb r1, [r0, r2]
+    add r2, r2, #1
+    cmp r2, #256
+    blt clr_freq
+
+    @ 4. Ανάγνωση συμβολοσειράς από τη σειριακή έως '\n' (max 64 χαρακτήρες)
+    ldr r5, =rx_buf
+    mov r6, #0              @ πλήθος αποθηκευμένων χαρακτήρων
+
+rx_loop:
+    mov r7, #3              @ sys_read
+    mov r0, r4
+    add r1, r5, r6
+    mov r2, #1
+    svc #0
+    cmp r0, #0
+    ble rx_done
+
+    ldrb r3, [r5, r6]
+    cmp r3, #'\n'
+    beq rx_done
+    cmp r3, #'\r'
+    beq rx_done
+
+    cmp r6, #64
+    addlt r6, r6, #1
+    b rx_loop
+
+rx_done:
+    mov r3, #0
+    strb r3, [r5, r6]       @ null terminator
+
+    @ 5. Καταμέτρηση συχνοτήτων (εξαιρείται το κενό ASCII 32)
+    ldr r0, =freq
+    mov r1, #0              @ δείκτης στο rx_buf
+cnt_loop:
+    ldrb r2, [r5, r1]
+    cmp r2, #0
+    beq find_best
+    cmp r2, #32             @ εξαίρεση κενού χαρακτήρα (ASCII 32)
+    beq cnt_next
+
+    ldrb r3, [r0, r2]
+    add r3, r3, #1
+    strb r3, [r0, r2]
+
+cnt_next:
+    add r1, r1, #1
+    b cnt_loop
+
+    @ 6. Εύρεση μέγιστης συχνότητας (με tie-break τον μικρότερο ASCII κωδικό)
+    @ r1 = τρέχων ASCII (0..255), r2 = καλύτερος χαρακτήρας,
+    @ r3 = μέγιστη συχνότητα
+find_best:
+    mov r1, #0
+    mov r2, #0
+    mov r3, #0
+
+scan_loop:
+    ldrb r12, [r0, r1]
+    cmp r12, r3
+    ble scan_next           @ μόνο αν r12 > r3 (tie-break: μικρότερος ASCII)
+    mov r3, r12
+    mov r2, r1
+
+scan_next:
+    add r1, r1, #1
+    cmp r1, #256
+    blt scan_loop
+
+    @ Αποθήκευση απάντησης [best_char, max_count] και αποστολή στον host
+    ldr r1, =tx_reply
+    strb r2, [r1, #0]
+    strb r3, [r1, #1]
+
+    mov r7, #4              @ sys_write
+    mov r0, r4
+    ldr r1, =tx_reply
+    mov r2, #2
+    svc #0
+
+    @ Κλείσιμο σειριακής
+    mov r7, #6              @ sys_close
+    mov r0, r4
+    svc #0
+
+prog_exit:
+    mov r7, #1              @ sys_exit
+    mov r0, #0
+    svc #0
+    pop {r4, r5, r6, r7, lr}
+\end{Verbatim}
+
+% =============================================================================
+\section{Ερώτημα 3: Σύνδεση Κώδικα C με Κώδικα ARM Assembly}
+% =============================================================================
+
+\subsection{Τροποποιήσεις στον Κώδικα C και Μηχανισμός Σύνδεσης}
+
+Το δοθέν πρόγραμμα \texttt{string\_manipulation.c} διαβάζει ένα αρχείο 512 γραμμών (με συμβολοσειρές μήκους 8 έως 64 χαρακτήρων, όπως τα αρχεία δοκιμών \texttt{rand\_str\_input\_first.txt} με τυχαίους εκτυπώσιμους ASCII χαρακτήρες και \texttt{rand\_str\_input\_sec.txt} με πεζούς λατινικούς χαρακτήρες) και παράγει τρία αρχεία εξόδου: το μήκος κάθε γραμμής (\texttt{\_len\_out}), τις συνενωμένες ανά ζεύγη γραμμές (\texttt{\_concat\_out}) και τις αλφαβητικά ταξινομημένες γραμμές μέσω φυσαλίδας (\texttt{\_sorted\_out}).
+
+Ακολουθώντας αυστηρά τον τρόπο 2 της εκφώνησης, στο αρχείο \texttt{string\_manipulation.c} αφαιρέθηκε η οδηγία \texttt{\#include <string.h>} και προστέθηκαν οι εξωτερικές δηλώσεις (\texttt{extern}) με τις ακριβείς υπογραφές του \texttt{man string}:
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, fontsize=\footnotesize]
+// string.h removed since functions are defined by user
+// #include <string.h>
+
+extern size_t strlen(const char *c);
+extern char *strcpy(char *char1, const char *char2);
+extern char *strcat(char *char1, const char *char2);
+extern int strcmp(const char *char1, const char *char2);
+\end{Verbatim}
+
+Τα αρχεία \texttt{string\_manipulation.c} και \texttt{string\_funcs.s} μεταγλωττίζονται χωριστά σε αντικειμενικά αρχεία (\texttt{-c}) και συνδέονται από τον linker στο εκτελέσιμο \texttt{string\_manipulation.out}.
+
+\subsection{Σχεδίαση των Τεσσάρων Συναρτήσεων σε ARM Assembly}
+
+Και οι τέσσερις συναρτήσεις (\texttt{strlen}, \texttt{strcpy}, \texttt{strcat}, \texttt{strcmp}) τηρούν πλήρως τη σύμβαση κλήσης AAPCS και είναι leaf functions που χρησιμοποιούν αποκλειστικά caller-saved καταχωρητές (\texttt{r0}--\texttt{r3}), μηδενίζοντας το κόστος αποθήκευσης/επαναφοράς στη στοίβα (\texttt{push}/\texttt{pop}). Επιπλέον αξιοποιούν τη μετα-αυξητική δεικτοδότηση \texttt{[rn], \#1} ώστε η προσπέλαση κάθε χαρακτήρα και η προώθηση του δείκτη να εκτελούνται σε μία εντολή. Ο Πίνακας~\ref{tab:q3_funcs} συνοψίζει τη λειτουργία και το μέγεθος κάθε συνάρτησης.
+
+\begin{table}[H]
+\centering
+\caption{Σύνοψη των συναρτήσεων επεξεργασίας συμβολοσειρών σε ARM assembly (\texttt{string\_funcs.s}).}
+\label{tab:q3_funcs}
+\begin{tabularx}{\textwidth}{@{}llclX@{}}
+\toprule
+Συνάρτηση & Ορίσματα (\texttt{r0}, \texttt{r1}) & Εντολές & Επιστροφή (\texttt{r0}) & Βασική ιδέα υλοποίησης \\
+\midrule
+\texttt{strlen} & \texttt{s} & 6 & Μήκος συμβ/ράς & Αποθήκευση \texttt{r1 = r0 + 1}, διάσχιση με \texttt{ldrb r2, [r0], \#1} έως \texttt{\textbackslash 0} και αφαίρεση \texttt{r0 - r1}. \\
+\addlinespace[3pt]
+\texttt{strcpy} & \texttt{dest}, \texttt{src} & 6 & Αρχικό \texttt{dest} & Διατήρηση του \texttt{r0} ανέπαφου, αντιγραφή με \texttt{ldrb}/\texttt{strb} με post-increment (συμπεριλαμβανομένου του \texttt{\textbackslash 0}). \\
+\addlinespace[3pt]
+\texttt{strcat} & \texttt{dest}, \texttt{src} & 10 & Αρχικό \texttt{dest} & Εντοπισμός του \texttt{\textbackslash 0} στο \texttt{dest}, επαναφορά κατά 1 byte (\texttt{sub r2, r2, \#1}) και αντιγραφή του \texttt{src}. \\
+\addlinespace[3pt]
+\texttt{strcmp} & \texttt{s1}, \texttt{s2} & 8 & \texttt{*s1 - *s2} & Φόρτωση unsigned bytes με \texttt{ldrb}, έξοδος στην πρώτη διαφορά ή στο \texttt{\textbackslash 0}, επιστροφή \texttt{r2 - r3}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Στην \texttt{strcmp}, η χρήση της εντολής \texttt{ldrb} επεκτείνει αυτόματα με μηδενικά (zero-extension) κάθε byte σε 32-bit τιμή στο εύρος $[0, 255]$. Επομένως η τελική αφαίρεση \texttt{sub r0, r2, r3} πραγματοποιεί τη σύγκριση ως \texttt{unsigned char}, σε απόλυτη συμφωνία με το πρότυπο της C και το \texttt{man strcmp}.
+
+\subsection{Πηγαίος Κώδικας ARM Assembly (\texttt{string\_funcs.s}) και \texttt{Makefile}}
+
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, numbers=left, numbersep=6pt, fontsize=\footnotesize, tabsize=4]
+.text
+.align 4
+
+@ =====================================================================
+@ size_t strlen(const char *s)
+@ r0 = s -> επιστρέφει στο r0 το μήκος της συμβολοσειράς (χωρίς '\0')
+@ =====================================================================
+.global strlen
+.type strlen, %function
+strlen:
+    add r1, r0, #1          @ r1 = s + 1 (αντισταθμίζει την τελική αύξηση στο '\0')
+strlen_loop:
+    ldrb r2, [r0], #1       @ φόρτωση χαρακτήρα και αύξηση r0 κατά 1
+    cmp r2, #0              @ έλεγχος για null terminator
+    bne strlen_loop         @ επανάληψη όσο != '\0'
+    sub r0, r0, r1          @ μήκος = τελικός_δείκτης - (s + 1)
+    bx lr
+
+@ =====================================================================
+@ char *strcpy(char *dest, const char *src)
+@ r0 = dest, r1 = src -> επιστρέφει στο r0 το αρχικό dest
+@ =====================================================================
+.global strcpy
+.type strcpy, %function
+strcpy:
+    mov r2, r0              @ r2 = δείκτης εγγραφής (το r0 μένει ανέπαφο)
+strcpy_loop:
+    ldrb r3, [r1], #1       @ φόρτωση byte από src
+    strb r3, [r2], #1       @ αποθήκευση byte στο dest (μαζί με το '\0')
+    cmp r3, #0              @ έλεγχος αν αντιγράφηκε το '\0'
+    bne strcpy_loop
+    bx lr                   @ επιστροφή αρχικού dest (r0)
+
+@ =====================================================================
+@ char *strcat(char *dest, const char *src)
+@ r0 = dest, r1 = src -> επιστρέφει στο r0 το αρχικό dest
+@ =====================================================================
+.global strcat
+.type strcat, %function
+strcat:
+    mov r2, r0              @ r2 = δείκτης διάσχισης του dest
+strcat_find_end:
+    ldrb r3, [r2], #1       @ αναζήτηση του '\0' στο τέλος του dest
+    cmp r3, #0
+    bne strcat_find_end
+    sub r2, r2, #1          @ επαναφορά του r2 στη θέση του '\0'
+strcat_copy:
+    ldrb r3, [r1], #1       @ αντιγραφή του src από το τέλος του dest
+    strb r3, [r2], #1
+    cmp r3, #0
+    bne strcat_copy
+    bx lr                   @ επιστροφή αρχικού dest (r0)
+
+@ =====================================================================
+@ int strcmp(const char *s1, const char *s2)
+@ r0 = s1, r1 = s2 -> επιστρέφει (unsigned char)*s1 - (unsigned char)*s2
+@ =====================================================================
+.global strcmp
+.type strcmp, %function
+strcmp:
+strcmp_loop:
+    ldrb r2, [r0], #1       @ φόρτωση unsigned byte από s1
+    ldrb r3, [r1], #1       @ φόρτωση unsigned byte από s2
+    cmp r2, r3              @ σύγκριση χαρακτήρων
+    bne strcmp_done         @ αν διαφέρουν, τερματισμός
+    cmp r2, #0              @ αν είναι ίσοι, έλεγχος για '\0'
+    bne strcmp_loop         @ αν δεν έληξαν, επόμενος χαρακτήρας
+strcmp_done:
+    sub r0, r2, r3          @ επιστροφή διαφοράς (<0, 0 ή >0)
+    bx lr
+\end{Verbatim}
+
+Για την αυτοματοποιημένη μεταγλώττιση και σύνδεση των αρχείων δημιουργήθηκε το ακόλουθο \texttt{Makefile}, το οποίο παράγει το ζητούμενο εκτελέσιμο \texttt{string\_manipulation.out} με ενεργοποιημένες τις προειδοποιήσεις και τα σύμβολα αποσφαλμάτωσης (\texttt{-Wall -g}):
+
+\begin{Verbatim}[frame=single, framesep=2mm, rulecolor=\color{codeborder}, numbers=left, numbersep=6pt, fontsize=\footnotesize, tabsize=4]
+CC      = gcc
+CFLAGS  = -Wall -g
+TARGET  = string_manipulation.out
+OBJS    = string_manipulation.o string_funcs.o
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) -g $(OBJS) -o $(TARGET)
+
+string_manipulation.o: string_manipulation.c
+	$(CC) $(CFLAGS) -c string_manipulation.c -o string_manipulation.o
+
+string_funcs.o: string_funcs.s
+	$(CC) $(CFLAGS) -c string_funcs.s -o string_funcs.o
+
+clean:
+	rm -f $(OBJS) $(TARGET)
+\end{Verbatim}
+
+Η επαλήθευση της ορθότητας των συναρτήσεων assembly γίνεται εκτελώντας το \texttt{string\_manipulation.out} πάνω στα δύο αρχεία εισόδου (\texttt{rand\_str\_input\_first.txt} και \texttt{rand\_str\_input\_sec.txt}) και συγκρίνοντας τα τρία παραγόμενα αρχεία εξόδου (\texttt{\_len\_out}, \texttt{\_concat\_out}, \texttt{\_sorted\_out}) μέσω της εντολής \texttt{diff} με τα αντίστοιχα αρχεία που παράγει η έκδοση αναφοράς με τη βιβλιοθήκη \texttt{<string.h>}.
+
+% =============================================================================
+\section{Συμπεράσματα}
+% =============================================================================
+
+\begin{itemize}
+    \item Η αξιοποίηση της εκτέλεσης υπό συνθήκη (\texttt{bxeq}, \texttt{addle}, \texttt{subgt}, \texttt{eorls}, \texttt{strltb}, \texttt{addlt}), των πράξεων σε επίπεδο bit (\texttt{orr}/\texttt{eor \#0x20}) και της μετα-αυξητικής δεικτοδότησης (\texttt{[r0], \#1}) του συνόλου εντολών ARM επιτρέπει δραστική μείωση του πλήθους εντολών και αποφυγή διακλαδώσεων, όπως φάνηκε στη συνάρτηση \texttt{transform} των 15 εντολών στο 1ο ερώτημα.
+    \item Η σειριακή επικοινωνία μεταξύ host και guest μέσω εικονικού pseudoterminal (\texttt{-serial pty}) απαιτεί κοινή παραμετροποίηση \texttt{termios} (raw mode, 9600 baud, 8N1) και απενεργοποίηση της διεργασίας \texttt{getty} στην \texttt{/dev/ttyAMA0}. Η υλοποίηση στον guest μέσω απευθείας κλήσεων \texttt{sys\_ioctl} (\texttt{TCGETS}/\texttt{TCSETS}) έδειξε πώς διαχειρίζεται χαμηλού επιπέδου η δομή \texttt{struct termios} στη μνήμη του ARM Linux, ενώ ο πίνακας συχνοτήτων 256 θέσεων εξασφάλισε γραμμική καταμέτρηση και αυτόματη επίλυση ισοβαθμιών υπέρ του μικρότερου κωδικού ASCII.
+    \item Η σύνδεση κώδικα C με εξωτερικές συναρτήσεις ARM assembly μέσω \texttt{extern} και \texttt{.global} επιτρέπει την καθαρή αντικατάσταση τυπικών συναρτήσεων βιβλιοθήκης (\texttt{strlen}, \texttt{strcpy}, \texttt{strcat}, \texttt{strcmp}) με ελάχιστο μέγεθος κώδικα (6 έως 10 εντολές ανά συνάρτηση) και μηδενική επιβάρυνση στοίβας, τηρώντας πλήρως τις συμβάσεις AAPCS.
+\end{itemize}
+
+\end{document}
