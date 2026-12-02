@@ -6,7 +6,8 @@ Achilleas-Odysseas Metsis, Iason Zakynthinos.
 | Lab | Topic | Platform | Report |
 |---|---|---|---|
 | [Lab 1](lab/Lab1) | Loop optimizations and design space exploration of the PHODS motion estimation kernel; cache DSE in gem5 | Renesas S7G2 (Cortex-M4), gem5 | [lab1_report.pdf](lab/Lab1/lab1_report.pdf) |
-| [Lab 2](lab/Lab2) | Dynamic data type refinement (DDTR) and dynamic memory management (DMM) of YOLOv5 Non-Maximum Suppression | AUP-ZU3 (Zynq UltraScale+, Cortex-A53) | [lab2_report.tex](lab/Lab2/report/lab2_report.tex) ([preview](lab/Lab2/report/lab2_report_preview.pdf)) |
+| [Lab 2](lab/Lab2) | Dynamic data type refinement (DDTR) and dynamic memory management (DMM) of YOLOv5 Non-Maximum Suppression | AUP-ZU3 (Zynq UltraScale+, Cortex-A53) | [lab2_el23408.pdf](lab/Lab2/report/lab2_el23408.pdf) ([source](lab/Lab2/report/lab2_report.tex)) |
+| [Lab 4](lab/Lab4) | Cross-compiling for ARM (crosstool-ng, Linaro), building a Linux kernel with a new system call | QEMU vexpress-a9 (Cortex-A9), Debian armhf | in progress |
 
 ---
 
@@ -34,7 +35,7 @@ lab/Lab1/
 lab/Lab2/
 ├── Lab2_askisi.pdf, Lab2_AUP-ZU3-Guide.pdf    assignment and board guide
 ├── BOARD_GUIDE.md                             step by step: code to the board, measuring, results back
-├── report/                                    report source for Overleaf (pdfLaTeX) and a preview PDF
+├── report/                                    final report PDF and its LaTeX source
 ├── Source_codes/                              the course repository, with our changes
 │   ├── yolo_nms/
 │   │   ├── postprocess.cpp                    nms() on DDTR: erase loop (Q2), #ifdef NMS_FLAG loop (Q4)
@@ -66,5 +67,9 @@ Main results (AUP-ZU3, one pass of `nms()` over all 192 frames):
 | Q2 least memory: SLL-NS, glibc | 103.73 | 148,224 |
 | Q3 best time: DLL-NS, arena | 54.87 | 162,624 |
 | Q4 best: SLLR-NS, arena, flags | 58.95 | 148,816 |
+
+## Lab 4: cross-compiling and a custom kernel
+
+See [lab/Lab4/README.md](lab/Lab4/README.md) for the layout.
 
 Course lectures and exams are kept out of the repository (copyrighted material).
