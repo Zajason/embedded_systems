@@ -1,7 +1,9 @@
 # Lab 4: cross-compiling for ARM and building a Linux kernel
 
 Assignment: [Exercise6.pdf](Exercise6.pdf). Target: QEMU `vexpress-a9` (Cortex-A9) running Debian Wheezy armhf.
-Host: x86-64 Ubuntu.
+Host: x86-64 Ubuntu (Exercise 1 was done on WSL Ubuntu).
+
+**Status:** Exercise 1 done (report section 2). Exercise 2 (kernel, system call) not started.
 
 ```
 lab/Lab4/
@@ -16,7 +18,7 @@ lab/Lab4/
 │   ├── answers.md                 answers to questions 1-8
 │   ├── phods/                     build and run scripts for phods.c
 │   ├── my_foo/                    mlab_foo() added to glibc, and the program that calls it
-│   └── results/                   file/readelf output, sizes, ldd, runs on QEMU
+│   └── results/                   sizes, run on QEMU (screenshots in report/figures)
 ├── part2_kernel/                  Exercise 2: new kernel with a system call
 │   ├── build_kernel.sh, run_qemu.sh
 │   ├── syscall.patch              all changes to the kernel source as one diff
@@ -24,7 +26,9 @@ lab/Lab4/
 │   ├── syscall_test/              C program that uses the new system call
 │   ├── image/                     final kernel image and initrd
 │   └── results/                   uname before/after, dmesg, dpkg --info
-└── report/lab4_report.tex
+└── report/
+    ├── lab4_report.tex            report (Overleaf, pdfLaTeX); Exercise 1 written
+    └── figures/                   terminal screenshots of Exercise 1
 ```
 
 QEMU images, toolchains, kernel source and .deb packages are not in the repository (see .gitignore).

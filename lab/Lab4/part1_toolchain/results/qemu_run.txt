@@ -1,0 +1,3 @@
+# question 6, on the QEMU guest (report/figures/1.6.png)
+root@debian-armhf:~# ./phods_crosstool.out
+./phods_crosstool.out: /lib/arm-linux-gnueabihf/libc.so.6: version `GLIBC_2.34' not found (required by ./phods_crosstool.out)

@@ -1,1 +1,283 @@
-% Lab 4 report (Overleaf, pdfLaTeX, same preamble as Labs 1-2)
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage{iftex}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[LGR,T1]{fontenc}
+    \usepackage[greek,english]{babel}
+    \usepackage{alphabeta}
+    \addto\captionsenglish{%
+        \renewcommand{\abstractname}{Περίληψη}%
+        \renewcommand{\tablename}{Πίνακας}%
+        \renewcommand{\figurename}{Σχήμα}%
+    }
+\else
+    \usepackage{fontspec}
+    \usepackage[greek, bidi=basic, provide=*]{babel}
+    \babelprovide[import, onchar=ids fonts]{english}
+    \babelfont{rm}{Noto Sans}
+    \babelfont{sf}{Noto Sans}
+    \babelfont{tt}{Noto Sans Mono}
+\fi
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage[unicode]{hyperref}
+
+\setlength{\emergencystretch}{3em}
+
+\definecolor{codeborder}{rgb}{0.75, 0.78, 0.82}
+\definecolor{linkblue}{rgb}{0.10, 0.30, 0.65}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue
+}
+
+\title{
+    \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}\\
+    \large Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών\\
+    \vspace{0.3cm}
+    \textbf{Σχεδίαση Ενσωματωμένων Συστημάτων}\\
+    \vspace{0.2cm}
+    \Large 6η Εργαστηριακή Αναφορά: Cross-compiling Προγραμμάτων για ARM Αρχιτεκτονική
+}
+\author{ΜΕΤΣΗΣ ΑΧΙΛΛΕΑΣ-ΟΔΥΣΣΕΑΣ 03117403 , ΙΑΣΩΝ-ΔΑΝΙΗΛ ΖΑΚΥΝΘΙΝΟΣ 03123408}
+\date{Δεκέμβριος 2026}
+
+\begin{document}
+
+\maketitle
+
+\vspace{0.3cm}
+
+\begin{abstract}
+Στην παρούσα εργαστηριακή άσκηση μελετάται η διαδικασία διασταυρούμενης μεταγλώττισης (cross-compiling) προγραμμάτων και πυρήνα Linux για την αρχιτεκτονική ARM (\texttt{armhf}) σε περιβάλλον εξομοίωσης QEMU (\texttt{vexpress-a9}). Στο πρώτο μέρος κατασκευάζεται ένα προσαρμοσμένο cross-compiler toolchain με το εργαλείο \texttt{crosstool-ng}, συγκρίνεται με το έτοιμο pre-compiled toolchain της Linaro ως προς τη δυναμική και στατική σύνδεση βιβλιοθηκών (dynamic vs.\ static linking), και αναλύονται τα χαρακτηριστικά των παραγόμενων εκτελέσιμων ELF. Στο δεύτερο μέρος πραγματοποιείται cross-compiling νέου πυρήνα Linux (3.16) για το εικονικό μηχάνημα και προστίθεται μια νέα κλήση συστήματος (system call).
+\end{abstract}
+
+% =============================================================================
+\section{Προετοιμασία και Προβλήματα κατά το Χτίσιμο του Cross-Compiler}
+% =============================================================================
+
+Κατά τη ρύθμιση του περιβάλλοντος και την κατασκευή του custom toolchain με το \texttt{crosstool-ng} σε περιβάλλον WSL (Ubuntu), αντιμετωπίστηκαν και επιλύθηκαν τα εξής προβλήματα:
+
+\begin{enumerate}
+    \item \textbf{Σύγκρουση του \texttt{autoreconf} με το MinGW των Windows και χρήση Windows filesystem:} Αρχικά, η εκτέλεση του \texttt{./bootstrap} μέσα στον φάκελο \texttt{/mnt/c/...} απέτυχε με σφάλμα \texttt{/mnt/c/MinGW/bin/autoreconf: not found}, με αποτέλεσμα να μη δημιουργηθεί το script \texttt{./configure}. Το πρόβλημα επιλύθηκε με εγκατάσταση των Linux πακέτων \texttt{autoconf}, \texttt{automake}, \texttt{libtool} και μεταφορά του αποθετηρίου στο εγγενές Linux home directory (\texttt{\textasciitilde/crosstool-ng}), ώστε να αποφεύγονται και προβλήματα case-sensitivity του συστήματος αρχείων.
+    \item \textbf{Ελλιπή πακέτα εξαρτήσεων στο \texttt{./configure}:} Για την επιτυχή παραμετροποίηση και μεταγλώττιση του \texttt{crosstool-ng} εγκαταστάθηκαν μαζικά τα απαραίτητα εργαλεία (\texttt{gawk}, \texttt{bison}, \texttt{flex}, \texttt{texinfo}, \texttt{help2man}, \texttt{gperf}, \texttt{libncurses-dev}, \texttt{libtool-bin}, \texttt{unzip}, \texttt{python3-dev}).
+    \item \textbf{Αποτυχία build στο βήμα \texttt{Configuring C library localedef}:} Κατά την εκτέλεση του \texttt{./ct-ng build}, η διαδικασία διακόπηκε στο στάδιο εγκατάστασης των locales της \texttt{glibc} (\texttt{glibc\_locales}). Επειδή τα locales δεν είναι απαραίτητα για τη λειτουργία του cross-compiler, απενεργοποιήθηκε η επιλογή \textit{Build and install locales} στο μενού \texttt{C-library} μέσω του \texttt{./ct-ng menuconfig}. Παράλληλα ενεργοποιήθηκε η επιλογή \textit{Save intermediate steps} (κάτω από το \texttt{Paths and misc options $\rightarrow$ Debug crosstool-NG}) ώστε να υπάρχει δυνατότητα επανεκκίνησης από ενδιάμεσο βήμα.
+\end{enumerate}
+
+% =============================================================================
+\section{Άσκηση 1: Cross-compiling Εφαρμογών και Σύγκριση Βιβλιοθηκών}
+% =============================================================================
+
+\subsection{Ερώτημα 1: Διαφορά μεταξύ \texttt{armhf} και \texttt{armel}}
+
+Τα δύο images του Debian Wheezy (\texttt{debian\_wheezy\_armhf} και \texttt{debian\_wheezy\_armel}) διαφέρουν κυρίως ως προς τη σύμβαση κλήσης (ABI) και τον τρόπο χειρισμού των πράξεων κινητής υποδιαστολής (floating-point):
+
+\begin{itemize}
+    \item \textbf{\texttt{el} (Embedded Little-endian / Soft-Float EABI):} Υποδηλώνει little-endian αρχιτεκτονική ARM με χρήση του \textit{soft-float} ABI. Οι πράξεις κινητής υποδιαστολής είτε εξομοιώνονται σε λογισμικό είτε, ακόμα και όταν υπάρχει μονάδα FPU, τα ορίσματα κινητής υποδιαστολής περνούν μέσω των καταχωρητών ακεραίων γενικού σκοπού (\texttt{r0}--\texttt{r3}), επιβαρύνοντας την απόδοση. Είναι συμβατό με παλαιότερους επεξεργαστές ARM (π.χ.\ ARMv4t, ARMv5te) που δεν διαθέτουν υλικό FPU.
+    \item \textbf{\texttt{hf} (Hard-Float):} Υποδηλώνει τη χρήση του \textit{hard-float} ABI (\texttt{gnueabihf}), το οποίο απαιτεί επεξεργαστή ARMv7 (όπως ο Cortex-A9) με ενσωματωμένη μονάδα κινητής υποδιαστολής (VFPv3). Οι πράξεις εκτελούνται απευθείας στο υλικό και τα ορίσματα περνούν απευθείας μέσω των καταχωρητών κινητής υποδιαστολής, προσφέροντας σημαντικά υψηλότερη ταχύτητα εκτέλεσης.
+\end{itemize}
+
+\subsection{Ερώτημα 2: Επιλογή αρχιτεκτονικής \texttt{arm-cortexa9\_neon-linux-gnueabihf}}
+
+Η επιλογή του συγκεκριμένου sample έγινε ώστε ο cross-compiler να ταιριάζει απόλυτα με το hardware και το λογισμικό του target μηχανήματος στο QEMU:
+\begin{itemize}
+    \item \texttt{arm-cortexa9\_neon}: Το εικονικό μηχάνημα εκκινεί με την πλατφόρμα \texttt{vexpress-a9}, η οποία εξομοιώνει επεξεργαστή ARM Cortex-A9 (ARMv7-A) με υποστήριξη SIMD εντολών NEON.
+    \item \texttt{linux-gnueabihf}: Το λειτουργικό σύστημα του guest είναι Linux (\texttt{debian\_wheezy\_armhf}), το οποίο χρησιμοποιεί το GNU hard-float ABI.
+\end{itemize}
+
+Αν επιλεγόταν διαφορετική αρχιτεκτονική από το \texttt{list-samples}, η εκτέλεση του παραγόμενου αρχείου στον QEMU θα αποτύγχανε για έναν από τους εξής λόγους:
+\begin{itemize}
+    \item \textbf{Ασυμβατότητα συνόλου εντολών (ISA):} Αν ο compiler παρήγαγε εντολές για άλλη αρχιτεκτονική (π.χ.\ MIPS, x86 ή ARMv8/AArch64), ο πυρήνας θα απέρριπτε το εκτελέσιμο (\texttt{Exec format error}) ή ο επεξεργαστής θα τερμάτιζε τη διεργασία με \texttt{Illegal instruction (SIGILL)}.
+    \item \textbf{Ασυμβατότητα ABI / Dynamic Linker:} Αν επιλεγόταν \texttt{armel} (\texttt{gnueabi}) αντί για \texttt{armhf} (\texttt{gnueabihf}), ο dynamic linker που ζητά το εκτελέσιμο (\texttt{/lib/ld-linux.so.3} αντί για \texttt{/lib/ld-linux-armhf.so.3}) δεν θα υπήρχε στο σύστημα, προκαλώντας σφάλμα εκτέλεσης (\texttt{No such file or directory}), ενώ οι συμβάσεις περάσματος ορισμάτων θα ήταν ασύμβατες με τις βιβλιοθήκες του συστήματος.
+\end{itemize}
+
+\subsection{Ερώτημα 3: Επιλογή Βιβλιοθήκης της C}
+
+Στο βήμα 9 (\texttt{menuconfig}) επιλέχθηκε η βιβλιοθήκη \textbf{\texttt{glibc}} (GNU C Library), αντί εναλλακτικών όπως η \texttt{uClibc} ή η \texttt{musl}. Ο λόγος είναι ότι το target σύστημα (\texttt{debian\_wheezy\_armhf}) βασίζεται στη \texttt{glibc}/\texttt{eglibc}, όπως επιβεβαιώνεται από την εκτέλεση της εντολής \texttt{ldd --version} μέσα στο QEMU. Η χρήση της ίδιας C library στο toolchain εξασφαλίζει συμβατότητα των δυναμικά συνδεδεμένων εκτελέσιμων με τις κοινόχρηστες βιβλιοθήκες (\texttt{libc.so.6}) που βρίσκονται εγκατεστημένες στο target.
+
+\subsection{Ερώτημα 4: Μεταγλώττιση \texttt{phods.c} με \texttt{crosstool-ng} και Ανάλυση ELF}
+
+Αρχικά, μεταγλωττίσαμε τον κώδικα \texttt{phods.c} με τον cross-compiler που κατασκευάσαμε μέσω του \texttt{crosstool-ng}, χρησιμοποιώντας την εντολή:
+
+\begin{verbatim}
+arm-cortexa9_neon-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall phods.c -o phods_crosstool.out
+\end{verbatim}
+
+Στη συνέχεια, εκτελέσαμε τις εντολές \texttt{file} και \texttt{readelf -h -A} στο τοπικό μηχάνημα (host), τα αποτελέσματα των οποίων φαίνονται στο Σχήμα~\ref{fig:q4_readelf}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{1.4.png}
+    \caption{Αποτελέσματα των εντολών \texttt{file} και \texttt{readelf -h -A} για το εκτελέσιμο \texttt{phods\_crosstool.out}.}
+    \label{fig:q4_readelf}
+\end{figure}
+
+Από την έξοδο των εντολών αντλούμε τις εξής πληροφορίες:
+
+\begin{itemize}
+    \item \textbf{\texttt{file phods\_crosstool.out}:} Εμφανίζει συνοπτικά τη μορφή και τα βασικά χαρακτηριστικά του αρχείου. Συγκεκριμένα, πρόκειται για ένα 32-bit εκτελέσιμο αρχείο τύπου \textbf{ELF} (little-endian / LSB) για αρχιτεκτονική \textbf{ARM (EABI5)}. Είναι δυναμικά συνδεδεμένο (\texttt{dynamically linked}) με dynamic linker/interpreter το \texttt{/lib/ld-linux-armhf.so.3}, προορίζεται για πυρήνα \texttt{GNU/Linux 3.2.0} ή νεότερο, και περιέχει πληροφορίες αποσφαλμάτωσης και πίνακα συμβόλων (\texttt{with debug\_info, not stripped}).
+
+    \item \textbf{\texttt{readelf -h phods\_crosstool.out}:} Εμφανίζει αναλυτικά την κεφαλίδα (ELF Header) του εκτελέσιμου. Επιβεβαιώνει ότι πρόκειται για 32-bit (\texttt{ELF32}), little-endian (\texttt{2's complement, little endian}), εκτελέσιμο αρχείο (\texttt{EXEC}) για μηχανή \textbf{ARM}, με διεύθυνση εισόδου (\texttt{Entry point address}) τη \texttt{0x104c0}, 9 program headers και 36 section headers. Στα \texttt{Flags} (\texttt{0x5000400}) αναφέρεται ρητά το \textbf{Version5 EABI} και το \textbf{hard-float ABI}.
+
+    \item \textbf{\texttt{readelf -A phods\_crosstool.out}:} Εμφανίζει τα ειδικά χαρακτηριστικά αρχιτεκτονικής (ARM build attributes) για τα οποία έγινε η μεταγλώττιση:
+    \begin{itemize}
+        \item Αρχιτεκτονική επεξεργαστή \textbf{ARMv7-A} (\texttt{Tag\_CPU\_name: "7-A"}, \texttt{Tag\_CPU\_arch: v7}, \texttt{Application} profile).
+        \item Υποστήριξη των συνόλων εντολών \textbf{ARM} και \textbf{Thumb-2}.
+        \item Μονάδα κινητής υποδιαστολής \textbf{VFPv3} (\texttt{Tag\_FP\_arch}) και υποστήριξη SIMD \textbf{NEONv1} (\texttt{Tag\_Advanced\_SIMD\_arch}).
+        \item Το πεδίο \texttt{Tag\_ABI\_VFP\_args: VFP registers} επιβεβαιώνει ότι τα ορίσματα κινητής υποδιαστολής περνούν απευθείας από τους καταχωρητές VFP του hardware (\textbf{hard-float / armhf}), σύμφωνα με το πρότυπο IEEE 754.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Ερώτημα 5: Μεταγλώττιση με Linaro και Σύγκριση Μεγεθών}
+Μεταγλωττίσαμε τον ίδιο πηγαίο κώδικα (\texttt{phods.c}) με τα ίδια flags, χρησιμοποιώντας τον pre-compiled cross-compiler της Linaro:
+
+\begin{verbatim}
+arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall phods.c -o phods_linaro.out
+\end{verbatim}
+
+Στη συνέχεια συγκρίναμε τα μεγέθη και τα χαρακτηριστικά των δύο εκτελέσιμων με τις εντολές \texttt{ls -l}, \texttt{file} και \texttt{size} (Σχήμα~\ref{fig:q5_compare}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{1.5.png}
+    \caption{Σύγκριση μεγεθών και τμημάτων των εκτελέσιμων \texttt{phods\_crosstool.out} και \texttt{phods\_linaro.out}.}
+    \label{fig:q5_compare}
+\end{figure}
+
+Τα συγκριτικά αποτελέσματα συνοψίζονται στον παρακάτω πίνακα:
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|l|c|c|c|c|c|}
+        \hline
+        \textbf{Εκτελέσιμο} & \textbf{Συνολικό Μέγεθος} & \textbf{text} & \textbf{data} & \textbf{bss} & \textbf{debug\_info} \\
+        \hline
+        \texttt{phods\_crosstool.out} & 15.236 bytes & 4.354 B & 320 B & 4 B & Ναι \\
+        \hline
+        \texttt{phods\_linaro.out} & 8.884 bytes & 3.135 B & 316 B & 4 B & Όχι \\
+        \hline
+    \end{tabular}
+    \caption{Σύγκριση μεγέθους και τμημάτων μνήμης των δύο εκτελέσιμων.}
+    \label{tab:q5_sizes}
+\end{table}
+
+Παρατηρούμε σημαντική διαφορά στο μέγεθος: το \texttt{phods\_crosstool.out} είναι κατά \textbf{6.352 bytes} μεγαλύτερο από το \texttt{phods\_linaro.out}. Η διαφορά αυτή οφείλεται στους εξής λόγους:
+
+\begin{itemize}
+    \item \textbf{Πληροφορίες αποσφαλμάτωσης (\texttt{debug\_info}):} Όπως φαίνεται από την εντολή \texttt{file}, το \texttt{phods\_crosstool.out} περιέχει πληροφορίες αποσφαλμάτωσης (\texttt{with debug\_info}) — κυρίως από τα startup object files (\texttt{crt*.o}) και τις βιβλιοθήκες του toolchain που χτίστηκαν με το \texttt{crosstool-ng} — σε αντίθεση με το \texttt{phods\_linaro.out}. Αυτό εξηγεί το μεγαλύτερο μέρος της συνολικής διαφοράς στο μέγεθος του αρχείου.
+    \item \textbf{Διαφορετική έκδοση compiler και παραγωγή κώδικα (\texttt{.text}):} Από την εντολή \texttt{size} φαίνεται ότι το τμήμα κώδικα (\texttt{text}) του \texttt{phods\_crosstool.out} είναι 4.354 bytes έναντι 3.135 bytes του \texttt{phods\_linaro.out} (διαφορά 1.219 bytes). Αυτό οφείλεται στη διαφορετική έκδοση του GCC (ο Linaro χρησιμοποιεί GCC 4.8), στις διαφορετικές προεπιλεγμένες ρυθμίσεις παραγωγής εντολών (π.χ. χρήση εντολών ARM έναντι πιο συμπαγών εντολών Thumb-2) καθώς και στις διαφορές στον startup κώδικα και τις εκδόσεις των \texttt{glibc}/\texttt{binutils} που συνοδεύουν το κάθε toolchain.
+\end{itemize}
+
+\subsection{Ερώτημα 6: Εκτέλεση στο Target και Συμβατότητα \texttt{libc}}
+
+Μεταφέραμε το εκτελέσιμο \texttt{phods\_crosstool.out} στο εικονικό μηχάνημα (\texttt{QEMU}) μέσω \texttt{scp} και επιχειρήσαμε να το εκτελέσουμε. Κατά την εκτέλεση εμφανίστηκε το σφάλμα:
+
+\begin{verbatim}
+./phods_crosstool.out: /lib/arm-linux-gnueabihf/libc.so.6: version `GLIBC_2.34' not found (required by ./phods_crosstool.out)
+\end{verbatim}
+
+Όπως φαίνεται και στο Σχήμα~\ref{fig:q6_glibc_error}, κατά την εκτέλεση φορτώνεται η δυναμική βιβλιοθήκη \texttt{/lib/arm-linux-gnueabihf/libc.so.6} που υπάρχει εγκατεστημένη στο \textbf{target} σύστημα (\texttt{Debian Wheezy} στο QEMU) και όχι η βιβλιοθήκη του cross-compiler.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{1.6.png}
+    \caption{Σφάλμα έκδοσης \texttt{GLIBC\_2.34} κατά την εκτέλεση του \texttt{phods\_crosstool.out} στο QEMU.}
+    \label{fig:q6_glibc_error}
+\end{figure}
+
+Η εκτέλεση απέτυχε επειδή ο cross-compiler του \texttt{crosstool-ng} χτίστηκε με νεότερη έκδοση της \texttt{glibc} (που απαιτεί σύμβολα \texttt{GLIBC\_2.34}), ενώ το target σύστημα στο QEMU διαθέτει παλαιότερη έκδοση \texttt{glibc} (2.13, όπως προκύπτει από την \texttt{ldd --version}). Η \texttt{glibc} εγγυάται συμβατότητα προς τα πίσω (\textit{backward compatibility} — πρόγραμμα χτισμένο με παλαιότερη \texttt{glibc} μπορεί γενικά να τρέξει σε νεότερη), αλλά \textbf{όχι} συμβατότητα προς τα εμπρός (\textit{forward compatibility}): ένα δυναμικά συνδεδεμένο πρόγραμμα που απαιτεί νεότερη έκδοση συμβόλων \texttt{GLIBC} δεν μπορεί να εκτελεστεί σε σύστημα με παλαιότερη \texttt{glibc}, εκτός αν δεν χρησιμοποιεί τα συγκεκριμένα νεότερα σύμβολα ή γίνει στατική σύνδεση (\texttt{-static}) με τη \texttt{libc} του compiler.
+
+\subsection{Ερώτημα 7: Στατικό Linking (\texttt{-static}) και Χρήση του \texttt{strip}}
+Επαναλάβαμε τη διαδικασία μεταγλώττισης των ερωτημάτων 4 και 5 προσθέτοντας τη σημαία \texttt{-static}, ώστε η αντίστοιχη βιβλιοθήκη της C (\texttt{libc}) κάθε cross-compiler να ενσωματωθεί στατικά μέσα στα εκτελέσιμα αρχεία:
+
+\begin{verbatim}
+arm-cortexa9_neon-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c -o phods_crosstool_static.out
+arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c -o phods_linaro_static.out
+\end{verbatim}
+
+Στη συνέχεια, δημιουργήσαμε αντίγραφα των δύο στατικών εκτελέσιμων και εφαρμόσαμε το εργαλείο \texttt{strip} του εκάστοτε toolchain για την αφαίρεση των συμβόλων και των πληροφοριών αποσφαλμάτωσης. Τα αποτελέσματα των εντολών \texttt{ls -l}, \texttt{file}, \texttt{size} και \texttt{readelf} παρουσιάζονται στα Σχήματα~\ref{fig:q7_static}--\ref{fig:q7_strip}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{1.7.1.png}
+    \caption{Σύγκριση μεγεθών, τύπου αρχείου και τμημάτων των στατικών εκτελέσιμων.}
+    \label{fig:q7_static}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{1.7.2.png}
+        \caption{\texttt{readelf -h -A} για \texttt{crosstool\_static}.}
+        \label{fig:q7_readelf_ct}
+    \end{minipage}\hfill
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{1.7.3.png}
+        \caption{\texttt{readelf -h -A} για \texttt{linaro\_static}.}
+        \label{fig:q7_readelf_lin}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{1.7.4.png}
+    \caption{Εφαρμογή του GNU utility \texttt{strip} και σύγκριση μεγεθών πριν και μετά.}
+    \label{fig:q7_strip}
+\end{figure}
+
+Τα συγκριτικά μεγέθη των αρχείων πριν και μετά την εφαρμογή του \texttt{strip} συνοψίζονται στον Πίνακα~\ref{tab:q7_sizes}:
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|l|c|c|c|c|}
+        \hline
+        \textbf{Εκτελέσιμο} & \textbf{Αρχικό Μέγεθος} & \textbf{Μέγεθος μετά το \texttt{strip}} & \textbf{Μείωση} & \textbf{debug\_info (αρχικά)} \\
+        \hline
+        \texttt{phods\_crosstool\_static.out} & 2.694.652 bytes & 447.380 bytes & $-2.247.272$ B ($\approx 83{,}4\%$) & Ναι (\texttt{with debug\_info}) \\
+        \hline
+        \texttt{phods\_linaro\_static.out} & 508.773 bytes & 383.160 bytes & $-125.613$ B ($\approx 24{,}7\%$) & Όχι (μόνο symbol table) \\
+        \hline
+    \end{tabular}
+    \caption{Σύγκριση μεγεθών στατικών εκτελέσιμων πριν και μετά την εφαρμογή του \texttt{strip}.}
+    \label{tab:q7_sizes}
+\end{table}
+
+Από τα παραπάνω παρατηρούμε τα εξής:
+
+\begin{itemize}
+    \item \textbf{Αύξηση μεγέθους λόγω \texttt{-static}:} Και τα δύο εκτελέσιμα αυξήθηκαν δραματικά σε μέγεθος σε σχέση με τη δυναμική σύνδεση (από $\sim 15\text{ KB}$ σε $2{,}69\text{ MB}$ και από $\sim 8{,}9\text{ KB}$ σε $508\text{ KB}$ αντίστοιχα), καθώς ο κώδικας των συναρτήσεων της \texttt{glibc} που χρησιμοποιούνται ενσωματώθηκε μέσα στο ίδιο το εκτελέσιμο.
+
+    \item \textbf{Τεράστια διαφορά πριν το \texttt{strip} (2.694.652 B έναντι 508.773 B):} Το \texttt{phods\_crosstool\_static.out} είναι πάνω από 5 φορές μεγαλύτερο. Όπως επιβεβαιώνει η εντολή \texttt{file}, αυτό οφείλεται στο ότι η στατική \texttt{libc.a} που χτίστηκε από το \texttt{crosstool-ng} περιέχει εκτεταμένες πληροφορίες αποσφαλμάτωσης (\texttt{with debug\_info}), οι οποίες με το στατικό linking αντιγράφηκαν ολόκληρες μέσα στο εκτελέσιμο. Αντίθετα, η προμεταγλωττισμένη \texttt{libc.a} της Linaro δεν περιέχει \texttt{debug\_info} (παρά μόνο τον βασικό πίνακα συμβόλων, \texttt{not stripped}).
+
+    \item \textbf{Σύγκριση μετά το \texttt{strip} (447.380 B έναντι 383.160 B):} Αφαιρώντας τα debug sections και τους πίνακες συμβόλων με το \texttt{strip}, το μέγεθος του \texttt{phods\_crosstool\_static.out} μειώθηκε κατά $\sim 2{,}25\text{ MB}$ και πλησίασε πολύ αυτό του Linaro. Η εναπομείνασα διαφορά των \textbf{64.220 bytes} αντιστοιχεί στη διαφορά του πραγματικού κώδικα και των στατικών δεδομένων της \texttt{glibc} μεταξύ των δύο toolchains — όπως φαίνεται και από την εντολή \texttt{size}, όπου τα τμήματα \texttt{text}, \texttt{data} και \texttt{bss} παραμένουν αμετάβλητα μετά το \texttt{strip} ($456.352\text{ B}$ για το crosstool-ng έναντι $385.618\text{ B}$ για το Linaro), καθώς το \texttt{strip} αφαιρεί μόνο μεταδεδομένα αποσφαλμάτωσης/συμβόλων και όχι εκτελέσιμο κώδικα.
+
+    \item \textbf{Παρατήρηση στο \texttt{readelf -A}:} Και τα δύο στατικά εκτελέσιμα διατηρούν την αρχιτεκτονική ARMv7-A με VFPv3, NEONv1 και \texttt{Tag\_ABI\_VFP\_args: VFP registers} (hard-float ABI), ενώ το Linaro αξιοποιεί περισσότερο εντολές Thumb-2 (γνώρισμα που φαίνεται και από την περιττή διεύθυνση εισόδου \texttt{0x88b5}).
+\end{itemize}
+
+\subsection{Ερώτημα 8: Προσθήκη Προσαρμοσμένης Συνάρτησης \texttt{mlab\_foo()} στη \texttt{glibc}}
+
+Θεωρούμε ότι προσθέτουμε τη συνάρτηση \texttt{mlab\_foo()} στην \texttt{glibc} του cross-compiler και μεταγλωττίζουμε το \texttt{my\_foo.c}:
+
+\begin{enumerate}[label=\textbf{\Alph*.}]
+    \item \textbf{Εκτέλεση του \texttt{my\_foo.out} στο host μηχάνημα:} Η εκτέλεση θα \textbf{αποτύχει} με σφάλμα \texttt{cannot execute binary file: Exec format error}, διότι το εκτελέσιμο έχει μεταγλωττιστεί για αρχιτεκτονική ARM (\texttt{armhf}) και δεν μπορεί να εκτελεστεί εγγενώς στον επεξεργαστή x86\_64 του host.
+    \item \textbf{Εκτέλεση του \texttt{my\_foo.out} στο target μηχάνημα (δυναμικό linking):} Η εκτέλεση θα \textbf{αποτύχει} κατά το φόρτωμα από τον dynamic linker (\texttt{ld-linux-armhf.so.3}) με σφάλμα \texttt{symbol lookup error: undefined symbol: mlab\_foo}. Παρόλο που το πρόγραμμα μεταγλωττίστηκε επιτυχώς έναντι της τροποποιημένης \texttt{glibc} του cross-compiler, στο target μηχάνημα φορτώνεται η προεγκατεστημένη κοινόχρηστη \texttt{libc.so.6} του συστήματος, η οποία δεν περιέχει τον ορισμό της \texttt{mlab\_foo()}.
+    \item \textbf{Εκτέλεση του \texttt{my\_foo.out} στο target μηχάνημα με \texttt{-static}:} Η εκτέλεση θα \textbf{επιτύχει κανονικά}. Με το flag \texttt{-static}, ο linker ενσωματώνει τον εκτελέσιμο κώδικα της τροποποιημένης \texttt{glibc} (συμπεριλαμβανομένης της \texttt{mlab\_foo()}) απευθείας μέσα στο αρχείο \texttt{my\_foo.out}, καθιστώντας το πλήρως ανεξάρτητο από την κοινόχρηστη βιβλιοθήκη του target συστήματος.
+\end{enumerate}
+
+\end{document}

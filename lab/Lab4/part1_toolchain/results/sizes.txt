@@ -1,1 +1,8 @@
-(output goes here)
+# ls -l / size, from the screenshots in report/figures (1.5, 1.7.1, 1.7.4)
+file                                   bytes      text    data    bss    file says
+phods_crosstool.out                    15236      4354     320      4    dynamic, with debug_info
+phods_linaro.out                        8884      3135     316      4    dynamic, not stripped
+phods_crosstool_static.out           2694652    433544   11864  10944    static, with debug_info
+phods_linaro_static.out               508773    377230    3952   4436    static, not stripped
+phods_crosstool_static_stripped.out   447380    433544   11864  10944    static, stripped
+phods_linaro_static_stripped.out      383160    377230    3952   4436    static, stripped
