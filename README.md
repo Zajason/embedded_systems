@@ -7,7 +7,7 @@ Achilleas-Odysseas Metsis, Iason Zakynthinos.
 |---|---|---|---|
 | [Lab 1](lab/Lab1) | Loop optimizations and design space exploration of the PHODS motion estimation kernel; cache DSE in gem5 | Renesas S7G2 (Cortex-M4), gem5 | [lab1_report.pdf](lab/Lab1/lab1_report.pdf) |
 | [Lab 2](lab/Lab2) | Dynamic data type refinement (DDTR) and dynamic memory management (DMM) of YOLOv5 Non-Maximum Suppression | AUP-ZU3 (Zynq UltraScale+, Cortex-A53) | [lab2_el23408.pdf](lab/Lab2/report/lab2_el23408.pdf) ([source](lab/Lab2/report/lab2_report.tex)) |
-| [Lab 4](lab/Lab4) | Cross-compiling for ARM (crosstool-ng, Linaro), building a Linux kernel with a new system call | QEMU vexpress-a9 (Cortex-A9), Debian armhf | in progress |
+| [Lab 4](lab/Lab4) | Cross-compiling for ARM (crosstool-ng, Linaro), building a Linux kernel with a new system call | QEMU vexpress-a9 (Cortex-A9), Debian armhf | [lab4_report.pdf](lab/Lab4/report/lab4_report.pdf) ([source](lab/Lab4/report/lab4_report.tex)) |
 
 ---
 
@@ -70,6 +70,27 @@ Main results (AUP-ZU3, one pass of `nms()` over all 192 frames):
 
 ## Lab 4: cross-compiling and a custom kernel
 
-See [lab/Lab4/README.md](lab/Lab4/README.md) for the layout.
+See [lab/Lab4/README.md](lab/Lab4/README.md) for the layout and [lab/Lab4/SETUP.md](lab/Lab4/SETUP.md)
+for the host setup and every command of Exercise 2.
+
+- **Exercise 1:** `phods.c` cross-compiled with a crosstool-ng toolchain (glibc 2.34+) and with Linaro
+  GCC 4.8: ELF attributes, dynamic vs static sizes, `strip`, glibc version mismatch on the guest.
+- **Exercise 2:** Debian `linux-source-3.16` cross-compiled with Linaro GCC 4.8 into `.deb` packages,
+  with a new system call 386 `greeting(int team_no)` that prints
+  `Greeting from kernel and team no 12 (Metsis - Zakynthinos)` to the kernel log.
+
+| | Before | After |
+|---|---|---|
+| `uname -r` | `3.2.0-4-vexpress` (Debian) | `3.16.84+` (ours) |
+| `./test_greeting` | `Function not implemented` | returns 0, message in `dmesg` |
+
+The 3.16 kernel only boots on QEMU vexpress-a9 with a device tree (`-dtb vexpress-v2p-ca9.dtb`).
+
+Build and boot (after [SETUP.md](lab/Lab4/SETUP.md)):
+```bash
+cd lab/Lab4/part2_kernel
+./build_kernel.sh syscall   # ~1 min on 24 threads, .deb files in ~/lab4
+./run_qemu.sh new           # boots image/vmlinuz-3.16.84+
+```
 
 Course lectures and exams are kept out of the repository (copyrighted material).

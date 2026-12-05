@@ -1,1 +1,19 @@
-(output goes here)
+# uname -a
+Linux debian-armhf 3.16.84+ #1 SMP Sat Dec 5 16:15:28 EET 2026 armv7l GNU/Linux
+
+# ls -l /boot
+total 11391
+-rw-rw-r-- 1 root root   94328 Dec  5 14:15 config-3.16.84+
+-rw-r--r-- 1 root root   79169 Sep 20  2013 config-3.2.0-4-vexpress
+lrwxrwxrwx 1 root root      27 Dec 16  2013 initrd.img -> initrd.img-3.2.0-4-vexpress
+-rw-r--r-- 1 root root 2221232 Dec  5 14:17 initrd.img-3.16.84+
+-rw-r--r-- 1 root root 2141150 Dec  5 14:07 initrd.img-3.2.0-4-vexpress
+drwxr-xr-x 2 root root   12288 Dec 16  2013 lost+found
+-rw-rw-r-- 1 root root 1403064 Dec  5 14:15 System.map-3.16.84+
+-rw-r--r-- 1 root root 1126250 Sep 20  2013 System.map-3.2.0-4-vexpress
+lrwxrwxrwx 1 root root      24 Dec 16  2013 vmlinuz -> vmlinuz-3.2.0-4-vexpress
+-rwxrwxr-x 1 root root 2489040 Dec  5 14:15 vmlinuz-3.16.84+
+-rw-r--r-- 1 root root 2037032 Sep 20  2013 vmlinuz-3.2.0-4-vexpress
+
+# cat /proc/version
+Linux version 3.16.84+ (zajason@zajason-MS-7D25) (gcc version 4.8.3 20140401 (prerelease) (crosstool-NG linaro-1.13.1-4.8-2014.04 - Linaro GCC 4.8-2014.04) ) #1 SMP Sat Dec 5 16:15:28 EET 2026

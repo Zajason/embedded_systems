@@ -9,3 +9,5 @@ x-tools/
 crosstool-ng/
 gcc-linaro-*/
 *.out
+# submission archive, built locally
+*.zip

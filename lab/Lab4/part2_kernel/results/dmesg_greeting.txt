@@ -1,1 +1,19 @@
-(output goes here)
+# uname -r
+3.16.84+
+
+# gcc -Wall -O0 test_greeting.c -o test_greeting_native   (on the guest)
+
+# ./test_greeting        (cross-compiled with Linaro, default team no)
+syscall 386 (greeting) returned 0, team no 12: see dmesg
+# ./test_greeting 12
+syscall 386 (greeting) returned 0, team no 12: see dmesg
+# ./test_greeting_native 12
+syscall 386 (greeting) returned 0, team no 12: see dmesg
+
+# dmesg | grep Greeting
+[   34.384118] Greeting from kernel and team no 12 (Metsis - Zakynthinos)
+[   34.390220] Greeting from kernel and team no 12 (Metsis - Zakynthinos)
+[   34.395028] Greeting from kernel and team no 12 (Metsis - Zakynthinos)
+
+# grep -rn __NR_greeting /usr/include   (from our linux-libc-dev_3.16.84+-1)
+/usr/include/asm/unistd.h:413:#define __NR_greeting			(__NR_SYSCALL_BASE+386)	/* Lab 4 */

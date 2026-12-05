@@ -1,0 +1,7 @@
+[    0.000000] Linux version 3.16.84+ (zajason@zajason-MS-7D25) (gcc version 4.8.3 20140401 (prerelease) (crosstool-NG linaro-1.13.1-4.8-2014.04 - Linaro GCC 4.8-2014.04) ) #1 SMP Sat Dec 5 16:15:28 EET 2026
+[    0.000000] Machine model: V2P-CA9
+[    0.000000] Kernel command line: root=/dev/mmcblk0p2 console=ttyAMA0
+[    0.595989] mmcblk0: mmc0:4dae QEMU! 32.0 GiB 
+[    0.620448]  mmcblk0: p1 p2 p3 < p5 >
+[    1.930058] EXT4-fs (mmcblk0p2): mounted filesystem with ordered data mode. Opts: (null)
+[    6.110620] smsc911x 4e000000.ethernet eth0: MAC Address: 52:54:00:12:34:56

@@ -1,0 +1,2 @@
+# qemu-system-arm -M vexpress-a9 -kernel vmlinuz-3.16.84+ -initrd initrd.img-3.16.84+ (no -dtb)
+# no output on the serial console at all within 25 s: the kernel finds no machine description

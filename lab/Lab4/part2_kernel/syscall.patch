@@ -1,1 +1,72 @@
-# Every change to linux-source-3.16 as one diff (git diff of the source tree)
+diff --git a/arch/arm/include/uapi/asm/unistd.h b/arch/arm/include/uapi/asm/unistd.h
+index 0e897e47..a0d53b76 100644
+--- a/arch/arm/include/uapi/asm/unistd.h
++++ b/arch/arm/include/uapi/asm/unistd.h
+@@ -410,6 +410,7 @@
+ #define __NR_sched_getattr		(__NR_SYSCALL_BASE+381)
+ #define __NR_renameat2			(__NR_SYSCALL_BASE+382)
+ #define __NR_memfd_create		(__NR_SYSCALL_BASE+385)
++#define __NR_greeting			(__NR_SYSCALL_BASE+386)	/* Lab 4 */
+ 
+ /*
+  * The following SWIs are ARM private.
+diff --git a/arch/arm/kernel/calls.S b/arch/arm/kernel/calls.S
+index 764fb603..ddba5d7e 100644
+--- a/arch/arm/kernel/calls.S
++++ b/arch/arm/kernel/calls.S
+@@ -395,6 +395,7 @@
+ 		CALL(sys_ni_syscall)		/* seccomp */
+ 		CALL(sys_ni_syscall)		/* getrandom */
+ /* 385 */	CALL(sys_memfd_create)
++		CALL(sys_greeting)		/* Lab 4 */
+ #ifndef syscalls_counted
+ .equ syscalls_padding, ((NR_syscalls + 3) & ~3) - NR_syscalls
+ #define syscalls_counted
+diff --git a/include/linux/syscalls.h b/include/linux/syscalls.h
+index 1e6977f0..f2e6fc40 100644
+--- a/include/linux/syscalls.h
++++ b/include/linux/syscalls.h
+@@ -803,6 +803,7 @@ asmlinkage long sys_timerfd_gettime(int ufd, struct itimerspec __user *otmr);
+ asmlinkage long sys_eventfd(unsigned int count);
+ asmlinkage long sys_eventfd2(unsigned int count, int flags);
+ asmlinkage long sys_memfd_create(const char __user *uname_ptr, unsigned int flags);
++asmlinkage long sys_greeting(int team_no);	/* Lab 4 */
+ asmlinkage long sys_fallocate(int fd, int mode, loff_t offset, loff_t len);
+ asmlinkage long sys_old_readdir(unsigned int, struct old_linux_dirent __user *, unsigned int);
+ asmlinkage long sys_pselect6(int, fd_set __user *, fd_set __user *,
+diff --git a/kernel/Makefile b/kernel/Makefile
+index f2a8b624..4881ff72 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -23,6 +23,7 @@ CFLAGS_sys_ni.o = $(DISABLE_LTO)
+ 
+ obj-y += sched/
+ obj-y += locking/
++obj-y += greeting.o	# Lab 4: sys_greeting
+ obj-y += power/
+ obj-y += printk/
+ obj-y += irq/
+diff --git a/kernel/greeting.c b/kernel/greeting.c
+new file mode 100644
+index 00000000..be56fa1d
+--- /dev/null
++++ b/kernel/greeting.c
+@@ -0,0 +1,18 @@
++/*
++ * kernel/greeting.c - Lab 4, Exercise 2 (Embedded Systems Design, NTUA ECE)
++ *
++ * New system call sys_greeting(team_no): writes
++ *   "Greeting from kernel and team no <team_no> (<team name>)"
++ * to the kernel log with printk. ARM EABI number 386 (__NR_greeting).
++ */
++#include <linux/kernel.h>
++#include <linux/syscalls.h>
++
++#define TEAM_NAME "Metsis - Zakynthinos"
++
++SYSCALL_DEFINE1(greeting, int, team_no)
++{
++	printk(KERN_INFO "Greeting from kernel and team no %d (%s)\n",
++	       team_no, TEAM_NAME);
++	return 0;
++}

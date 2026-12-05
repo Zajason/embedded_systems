@@ -1,1 +1,63 @@
-(output goes here)
+### dpkg --info linux-image-3.16.84+_3.16.84+-1_armhf.deb
+ new Debian package, version 2.0.
+ size 15752926 bytes: control archive=32593 bytes.
+     475 bytes,    14 lines      control
+   99625 bytes,  1122 lines      md5sums
+     287 bytes,    12 lines   *  postinst             #!/bin/sh
+     283 bytes,    12 lines   *  postrm               #!/bin/sh
+     285 bytes,    12 lines   *  preinst              #!/bin/sh
+     281 bytes,    12 lines   *  prerm                #!/bin/sh
+ Package: linux-image-3.16.84+
+ Source: linux-upstream
+ Version: 3.16.84+-1
+ Architecture: armhf
+ Maintainer: Anonymous <root@zajason-MS-7D25>
+ Installed-Size: 41458
+ Suggests: linux-firmware-image-3.16.84+
+ Provides: linux-image, linux-image-2.6, linux-modules-3.16.84+
+ Section: kernel
+ Priority: optional
+ Homepage: http://www.kernel.org/
+ Description: Linux kernel, version 3.16.84+
+  This package contains the Linux kernel, modules and corresponding other
+  files, version: 3.16.84+.
+
+### dpkg --info linux-headers-3.16.84+_3.16.84+-1_armhf.deb
+ new Debian package, version 2.0.
+ size 9049166 bytes: control archive=231397 bytes.
+     459 bytes,    14 lines      control
+  964499 bytes, 10079 lines      md5sums
+ Package: linux-headers-3.16.84+
+ Source: linux-upstream
+ Version: 3.16.84+-1
+ Architecture: armhf
+ Maintainer: Anonymous <root@zajason-MS-7D25>
+ Installed-Size: 42403
+ Provides: linux-headers, linux-headers-2.6
+ Section: kernel
+ Priority: optional
+ Homepage: http://www.kernel.org/
+ Description: Linux kernel headers for 3.16.84+ on armhf
+  This package provides kernel header files for 3.16.84+ on armhf
+  .
+  This is useful for people who need to build external modules
+
+### dpkg --info linux-libc-dev_3.16.84+-1_armhf.deb
+ new Debian package, version 2.0.
+ size 957460 bytes: control archive=20686 bytes.
+     469 bytes,    13 lines      control
+   50703 bytes,   773 lines      md5sums
+ Package: linux-libc-dev
+ Source: linux-upstream
+ Version: 3.16.84+-1
+ Architecture: armhf
+ Maintainer: Anonymous <root@zajason-MS-7D25>
+ Installed-Size: 3743
+ Provides: linux-kernel-headers
+ Section: devel
+ Priority: optional
+ Homepage: http://www.kernel.org/
+ Description: Linux support headers for userspace development
+  This package provides userspaces headers from the Linux kernel.  These headers
+  are used by the installed headers for GNU glibc and other system libraries.
+

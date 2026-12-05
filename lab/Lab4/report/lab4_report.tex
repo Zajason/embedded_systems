@@ -107,14 +107,15 @@
 
 \subsection{Ερώτημα 3: Επιλογή Βιβλιοθήκης της C}
 
-Στο βήμα 9 (\texttt{menuconfig}) επιλέχθηκε η βιβλιοθήκη \textbf{\texttt{glibc}} (GNU C Library), αντί εναλλακτικών όπως η \texttt{uClibc} ή η \texttt{musl}. Ο λόγος είναι ότι το target σύστημα (\texttt{debian\_wheezy\_armhf}) βασίζεται στη \texttt{glibc}/\texttt{eglibc}, όπως επιβεβαιώνεται από την εκτέλεση της εντολής \texttt{ldd --version} μέσα στο QEMU. Η χρήση της ίδιας C library στο toolchain εξασφαλίζει συμβατότητα των δυναμικά συνδεδεμένων εκτελέσιμων με τις κοινόχρηστες βιβλιοθήκες (\texttt{libc.so.6}) που βρίσκονται εγκατεστημένες στο target.
+Στο βήμα 9 (\texttt{menuconfig}) επιλέχθηκε η βιβλιοθήκη \textbf{\texttt{glibc}} (GNU C Library), αντί εναλλακτικών όπως η \texttt{uClibc} ή η \texttt{musl}. Ο λόγος είναι ότι το target σύστημα (\texttt{debian\_wheezy\_armhf}) βασίζεται στη \texttt{glibc}/\texttt{eglibc}, όπως επιβεβαιώνεται από την εκτέλεση της εντολής \texttt{ldd -{}-version} μέσα στο QEMU. Η χρήση της ίδιας C library στο toolchain εξασφαλίζει συμβατότητα των δυναμικά συνδεδεμένων εκτελέσιμων με τις κοινόχρηστες βιβλιοθήκες (\texttt{libc.so.6}) που βρίσκονται εγκατεστημένες στο target.
 
 \subsection{Ερώτημα 4: Μεταγλώττιση \texttt{phods.c} με \texttt{crosstool-ng} και Ανάλυση ELF}
 
 Αρχικά, μεταγλωττίσαμε τον κώδικα \texttt{phods.c} με τον cross-compiler που κατασκευάσαμε μέσω του \texttt{crosstool-ng}, χρησιμοποιώντας την εντολή:
 
 \begin{verbatim}
-arm-cortexa9_neon-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall phods.c -o phods_crosstool.out
+arm-cortexa9_neon-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall phods.c \
+    -o phods_crosstool.out
 \end{verbatim}
 
 Στη συνέχεια, εκτελέσαμε τις εντολές \texttt{file} και \texttt{readelf -h -A} στο τοπικό μηχάνημα (host), τα αποτελέσματα των οποίων φαίνονται στο Σχήμα~\ref{fig:q4_readelf}.
@@ -187,7 +188,8 @@ arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall phods.c -o phods_linaro.out
 Μεταφέραμε το εκτελέσιμο \texttt{phods\_crosstool.out} στο εικονικό μηχάνημα (\texttt{QEMU}) μέσω \texttt{scp} και επιχειρήσαμε να το εκτελέσουμε. Κατά την εκτέλεση εμφανίστηκε το σφάλμα:
 
 \begin{verbatim}
-./phods_crosstool.out: /lib/arm-linux-gnueabihf/libc.so.6: version `GLIBC_2.34' not found (required by ./phods_crosstool.out)
+./phods_crosstool.out: /lib/arm-linux-gnueabihf/libc.so.6: version `GLIBC_2.34'
+    not found (required by ./phods_crosstool.out)
 \end{verbatim}
 
 Όπως φαίνεται και στο Σχήμα~\ref{fig:q6_glibc_error}, κατά την εκτέλεση φορτώνεται η δυναμική βιβλιοθήκη \texttt{/lib/arm-linux-gnueabihf/libc.so.6} που υπάρχει εγκατεστημένη στο \textbf{target} σύστημα (\texttt{Debian Wheezy} στο QEMU) και όχι η βιβλιοθήκη του cross-compiler.
@@ -199,13 +201,14 @@ arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall phods.c -o phods_linaro.out
     \label{fig:q6_glibc_error}
 \end{figure}
 
-Η εκτέλεση απέτυχε επειδή ο cross-compiler του \texttt{crosstool-ng} χτίστηκε με νεότερη έκδοση της \texttt{glibc} (που απαιτεί σύμβολα \texttt{GLIBC\_2.34}), ενώ το target σύστημα στο QEMU διαθέτει παλαιότερη έκδοση \texttt{glibc} (2.13, όπως προκύπτει από την \texttt{ldd --version}). Η \texttt{glibc} εγγυάται συμβατότητα προς τα πίσω (\textit{backward compatibility} — πρόγραμμα χτισμένο με παλαιότερη \texttt{glibc} μπορεί γενικά να τρέξει σε νεότερη), αλλά \textbf{όχι} συμβατότητα προς τα εμπρός (\textit{forward compatibility}): ένα δυναμικά συνδεδεμένο πρόγραμμα που απαιτεί νεότερη έκδοση συμβόλων \texttt{GLIBC} δεν μπορεί να εκτελεστεί σε σύστημα με παλαιότερη \texttt{glibc}, εκτός αν δεν χρησιμοποιεί τα συγκεκριμένα νεότερα σύμβολα ή γίνει στατική σύνδεση (\texttt{-static}) με τη \texttt{libc} του compiler.
+Η εκτέλεση απέτυχε επειδή ο cross-compiler του \texttt{crosstool-ng} χτίστηκε με νεότερη έκδοση της \texttt{glibc} (που απαιτεί σύμβολα \texttt{GLIBC\_2.34}), ενώ το target σύστημα στο QEMU διαθέτει παλαιότερη έκδοση \texttt{glibc} (2.13, όπως προκύπτει από την \texttt{ldd -{}-version}). Η \texttt{glibc} εγγυάται συμβατότητα προς τα πίσω (\textit{backward compatibility} — πρόγραμμα χτισμένο με παλαιότερη \texttt{glibc} μπορεί γενικά να τρέξει σε νεότερη), αλλά \textbf{όχι} συμβατότητα προς τα εμπρός (\textit{forward compatibility}): ένα δυναμικά συνδεδεμένο πρόγραμμα που απαιτεί νεότερη έκδοση συμβόλων \texttt{GLIBC} δεν μπορεί να εκτελεστεί σε σύστημα με παλαιότερη \texttt{glibc}, εκτός αν δεν χρησιμοποιεί τα συγκεκριμένα νεότερα σύμβολα ή γίνει στατική σύνδεση (\texttt{-static}) με τη \texttt{libc} του compiler.
 
 \subsection{Ερώτημα 7: Στατικό Linking (\texttt{-static}) και Χρήση του \texttt{strip}}
 Επαναλάβαμε τη διαδικασία μεταγλώττισης των ερωτημάτων 4 και 5 προσθέτοντας τη σημαία \texttt{-static}, ώστε η αντίστοιχη βιβλιοθήκη της C (\texttt{libc}) κάθε cross-compiler να ενσωματωθεί στατικά μέσα στα εκτελέσιμα αρχεία:
 
 \begin{verbatim}
-arm-cortexa9_neon-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c -o phods_crosstool_static.out
+arm-cortexa9_neon-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c \
+    -o phods_crosstool_static.out
 arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c -o phods_linaro_static.out
 \end{verbatim}
 
@@ -245,13 +248,16 @@ arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c -o phods_linaro_sta
 
 \begin{table}[H]
     \centering
-    \begin{tabular}{|l|c|c|c|c|}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|l|r|r|r|c|}
         \hline
-        \textbf{Εκτελέσιμο} & \textbf{Αρχικό Μέγεθος} & \textbf{Μέγεθος μετά το \texttt{strip}} & \textbf{Μείωση} & \textbf{debug\_info (αρχικά)} \\
+        \textbf{Εκτελέσιμο} & \textbf{Αρχικό} & \textbf{Μετά το \texttt{strip}} & \textbf{Μείωση} & \textbf{debug\_info} \\
+        & \textbf{(bytes)} & \textbf{(bytes)} & & \textbf{(αρχικά)} \\
         \hline
-        \texttt{phods\_crosstool\_static.out} & 2.694.652 bytes & 447.380 bytes & $-2.247.272$ B ($\approx 83{,}4\%$) & Ναι (\texttt{with debug\_info}) \\
+        \texttt{phods\_crosstool\_static.out} & 2.694.652 & 447.380 & $-2.247.272$ ($\approx 83{,}4\%$) & Ναι \\
         \hline
-        \texttt{phods\_linaro\_static.out} & 508.773 bytes & 383.160 bytes & $-125.613$ B ($\approx 24{,}7\%$) & Όχι (μόνο symbol table) \\
+        \texttt{phods\_linaro\_static.out} & 508.773 & 383.160 & $-125.613$ ($\approx 24{,}7\%$) & Όχι \\
         \hline
     \end{tabular}
     \caption{Σύγκριση μεγεθών στατικών εκτελέσιμων πριν και μετά την εφαρμογή του \texttt{strip}.}
@@ -279,5 +285,214 @@ arm-linux-gnueabihf-gcc -O0 -std=gnu99 -Wall -static phods.c -o phods_linaro_sta
     \item \textbf{Εκτέλεση του \texttt{my\_foo.out} στο target μηχάνημα (δυναμικό linking):} Η εκτέλεση θα \textbf{αποτύχει} κατά το φόρτωμα από τον dynamic linker (\texttt{ld-linux-armhf.so.3}) με σφάλμα \texttt{symbol lookup error: undefined symbol: mlab\_foo}. Παρόλο που το πρόγραμμα μεταγλωττίστηκε επιτυχώς έναντι της τροποποιημένης \texttt{glibc} του cross-compiler, στο target μηχάνημα φορτώνεται η προεγκατεστημένη κοινόχρηστη \texttt{libc.so.6} του συστήματος, η οποία δεν περιέχει τον ορισμό της \texttt{mlab\_foo()}.
     \item \textbf{Εκτέλεση του \texttt{my\_foo.out} στο target μηχάνημα με \texttt{-static}:} Η εκτέλεση θα \textbf{επιτύχει κανονικά}. Με το flag \texttt{-static}, ο linker ενσωματώνει τον εκτελέσιμο κώδικα της τροποποιημένης \texttt{glibc} (συμπεριλαμβανομένης της \texttt{mlab\_foo()}) απευθείας μέσα στο αρχείο \texttt{my\_foo.out}, καθιστώντας το πλήρως ανεξάρτητο από την κοινόχρηστη βιβλιοθήκη του target συστήματος.
 \end{enumerate}
+
+
+% =============================================================================
+\section{Άσκηση 2: Νέος Πυρήνας Linux με Νέα Κλήση Συστήματος}
+% =============================================================================
+
+\subsection{Περιβάλλον και Επιλογή Cross-Compiler}
+
+Η Άσκηση 2 εκτελέστηκε σε εγγενές x86-64 Ubuntu 26.04 (24 νήματα, host GCC 15.2). Ως target χρησιμοποιήθηκε το ίδιο εικονικό μηχάνημα (\texttt{qemu-system-arm -M vexpress-a9}, Debian Wheezy armhf). Από τους δύο cross-compilers της Άσκησης 1 επιλέχθηκε ο \textbf{Linaro GCC 4.8 (2014.04)}: ο πυρήνας 3.16 είναι του 2014 και ο GCC 4.8 είναι σύγχρονός του, άρα ο πηγαίος κώδικας έχει δοκιμαστεί με αυτόν. Ο GCC του σημερινού \texttt{crosstool-ng} είναι κατά πολλές εκδόσεις νεότερος, με αυστηρότερα warnings και αλλαγμένες προεπιλογές που ένας τόσο παλιός πυρήνας δεν προβλέπει (τον crosstool-ng δεν τον δοκιμάσαμε για τον πυρήνα). Επιπλέον, ο crosstool-ng toolchain της Άσκησης 1 είχε χτιστεί σε άλλο μηχάνημα (WSL). Ως πρόθεμα δόθηκε στο \texttt{make} (\texttt{\$CROSS} στις εντολές παρακάτω):
+\begin{verbatim}
+LINARO=~/linaro/gcc-linaro-arm-linux-gnueabihf-4.8-2014.04_linux
+CROSS=$LINARO/bin/arm-linux-gnueabihf-
+make ARCH=arm CROSS_COMPILE=$CROSS ...
+\end{verbatim}
+
+\subsection{Βήματα για τη Σωστή Μεταγλώττιση του Πυρήνα}
+
+Όλα τα βήματα βρίσκονται στο αποθετήριο ως scripts (\texttt{part2\_kernel/build\_kernel.sh}, \texttt{run\_qemu.sh}, \texttt{guest.sh}) και περιγράφονται αναλυτικά στο \texttt{SETUP.md}.
+
+\begin{enumerate}
+    \item \textbf{Πηγαίος κώδικας από το guest.} Αντικαταστήσαμε το \texttt{/etc/apt/sources.list} με το δοθέν (archive.debian.org, jessie), εκτελέσαμε \texttt{apt-get update} και \texttt{apt-get install linux-source}, και μεταφέραμε με \texttt{scp} το \texttt{/usr/src/linux-source-3.16.tar.xz} (82~MB, έκδοση 3.16.84-1) στο host.
+    \item \textbf{Παραμετροποίηση.} Μετά το \texttt{tar -xf}, αντιγράψαμε το δοθέν \texttt{kernel\_config} ως \texttt{.config}, εφαρμόσαμε το \texttt{builddeb\_hf.patch} στο \texttt{scripts/package/builddeb} και τρέξαμε \texttt{make ARCH=arm CROSS\_COMPILE=... olddefconfig} (το \texttt{.config} είχε ήδη όλες τις επιλογές, οπότε δεν χρειάστηκε \texttt{menuconfig}).
+    \item \textbf{Αλλαγές για το system call} (Ενότητα~\ref{sec:ex2_q2}).
+    \item \textbf{Μεταγλώττιση και πακέτα:}
+\begin{verbatim}
+make ARCH=arm CROSS_COMPILE=$CROSS -j24 deb-pkg
+\end{verbatim}
+    Το build διήρκεσε \textbf{1~λεπτό 7~δευτερόλεπτα} (\texttt{real 1m6.9s}, \texttt{user 16m29.7s}) και παρήγαγε στο parent directory τα πακέτα:
+\begin{verbatim}
+linux-image-3.16.84+_3.16.84+-1_armhf.deb     15,0 MB
+linux-headers-3.16.84+_3.16.84+-1_armhf.deb    8,6 MB
+linux-libc-dev_3.16.84+-1_armhf.deb            0,9 MB
+\end{verbatim}
+    Όπως δείχνει το \texttt{dpkg -{}-info} (αρχείο \texttt{results/deb\_info.txt}), είναι όλα \texttt{Architecture: armhf}. Το πρώτο περιέχει το \texttt{vmlinuz}, το \texttt{System.map}, το \texttt{config} και τα modules, το δεύτερο τα headers για μεταγλώττιση εξωτερικών modules και το τρίτο τα userspace headers (\texttt{/usr/include/asm/unistd.h} κ.λπ.) που χρησιμοποιεί η libc.
+    \item \textbf{Εγκατάσταση στο guest:} \texttt{dpkg -i} και των τριών πακέτων. Το postinst του \texttt{linux-image} δημιούργησε το \texttt{/boot/initrd.img-3.16.84+} (\texttt{update-initramfs}).
+    \item \textbf{Εκκίνηση με τον νέο πυρήνα.} Μεταφέραμε στο host τα \texttt{/boot/vmlinuz-3.16.84+} και \texttt{/boot/initrd.img-3.16.84+} και ξεκινήσαμε τον QEMU με αυτά και με το device tree του vexpress-a9 (πρόβλημα~\ref{prob:dtb} παρακάτω):
+\begin{verbatim}
+qemu-system-arm -M vexpress-a9 -m 1024 -kernel vmlinuz-3.16.84+ \
+    -initrd initrd.img-3.16.84+ -dtb vexpress-v2p-ca9.dtb \
+    -drive if=sd,file=debian_wheezy_armhf_standard.qcow2 \
+    -append "root=/dev/mmcblk0p2 console=ttyAMA0" \
+    -net nic -net user,hostfwd=tcp:127.0.0.1:22223-:22 -nographic
+\end{verbatim}
+\end{enumerate}
+
+\subsection{Προβλήματα κατά το Χτίσιμο και την Εκκίνηση του Πυρήνα}
+
+\begin{enumerate}
+    \item \textbf{Μέγεθος SD card.} Το image είχε μέγεθος 25~GiB και ο QEMU δέχεται μόνο δυνάμεις του 2. Το μεγαλώσαμε με \texttt{qemu-img resize debian\_wheezy\_armhf\_standard.qcow2 32G}.
+    \item \textbf{Ο Linaro toolchain είναι 32-bit.} Τα εκτελέσιμα του \texttt{gcc-linaro-...-2014.04} είναι ELF 32-bit i386, οπότε σε 64-bit host αποτυγχάνουν με \texttt{cannot execute: required file not found} (λείπει ο \texttt{/lib/ld-linux.so.2}). Λύση: \texttt{dpkg -{}-add-architecture i386} και εγκατάσταση των \texttt{libc6:i386}, \texttt{libstdc++6:i386}, \texttt{zlib1g:i386}. Επίσης χρειάστηκαν τα \texttt{bison}, \texttt{flex} για τα host εργαλεία του πυρήνα.
+    \item \textbf{\texttt{multiple definition of `yylloc'} στο \texttt{dtc}.} Από τον GCC 10 και μετά η προεπιλογή είναι \texttt{-fno-common}, οπότε η καθολική μεταβλητή \texttt{yylloc} που ορίζεται και στο lexer και στο parser του \texttt{scripts/dtc} δίνει σφάλμα linking. Όπως προτείνει η εκφώνηση (εκεί για Arch Linux, ισχύει όμως για κάθε host με GCC $\geq 10$, άρα και για τον GCC 15 του host μας), τη δηλώσαμε \texttt{extern YYLTYPE yylloc;} στο \texttt{scripts/dtc/dtc-lexer.lex.c\_shipped} πριν το πρώτο build.
+    \item \textbf{Αρχιτεκτονική των πακέτων.} Το \texttt{builddeb} αποφασίζει την αρχιτεκτονική Debian των πακέτων (\texttt{armel}, \texttt{armhf} ή \texttt{arm}) ελέγχοντας τα \texttt{CONFIG\_AEABI} και \texttt{CONFIG\_VFP} του \texttt{.config}. Το \texttt{dpkg} του guest δέχεται μόνο πακέτα \texttt{armhf} (ή \texttt{all}). Το δοθέν \texttt{builddeb\_hf.patch} (εφαρμόστηκε με \texttt{patch -p0}, με fuzz 1 λόγω διαφορετικών γραμμών στο 3.16.84) αφαιρεί τον έλεγχο και ορίζει πάντα \texttt{debarch=armhf}, ώστε τα πακέτα να εγκαθίστανται σίγουρα.
+    \item \textbf{Συμπίεση των .deb.} Το \texttt{dpkg-deb} του Ubuntu συμπιέζει από προεπιλογή τα πακέτα με zstd, που το \texttt{dpkg}~1.16.12 του guest δεν υποστηρίζει. Προληπτικά, με \texttt{export DPKG\_DEB\_COMPRESSOR\_TYPE=gzip} πριν το \texttt{make deb-pkg} τα πακέτα περιέχουν \texttt{control.tar.gz} και \texttt{data.tar.gz} και εγκαταστάθηκαν χωρίς σφάλμα (δεν χρειάστηκε αναβάθμιση του \texttt{dpkg}).
+    \item \textbf{Repositories του guest.} Τα repositories του Wheezy δεν υπάρχουν πια, οπότε χρησιμοποιήθηκε το δοθέν \texttt{sources.list} (jessie, archive.debian.org, \texttt{[trusted=yes]}). Το \texttt{apt-get update} βγάζει προειδοποιήσεις \texttt{KEYEXPIRED}/\texttt{NO\_PUBKEY}, χωρίς συνέπεια λόγω του \texttt{trusted=yes}. Το \texttt{linux-source-3.16} είναι πακέτο του jessie, οπότε η εγκατάστασή του αναβάθμισε και εξαρτήσεις του συστήματος, μεταξύ αυτών τη C βιβλιοθήκη από eglibc~2.13 σε \textbf{glibc~2.19} (\texttt{ldd -{}-version}). Τα αποτελέσματα της Άσκησης 1 (ερώτημα~6) αφορούν το αρχικό σύστημα με την 2.13.
+    \item \textbf{SSH προς το guest.} Ο OpenSSH~6.0 του Wheezy προσφέρει μόνο αλγορίθμους που ο σύγχρονος client έχει απενεργοποιημένους. Χρειάστηκε να ενεργοποιήσουμε ξανά τον αλγόριθμο \texttt{ssh-rsa} με τις επιλογές (\texttt{-o}) \texttt{HostKeyAlgorithms=+ssh-rsa} και \texttt{PubkeyAcceptedAlgorithms=+ssh-rsa}, και στο \texttt{scp} να δώσουμε \texttt{-O} για το παλιό πρωτόκολλο scp. Όλα αυτά τα συγκεντρώσαμε στο script \texttt{guest.sh}.
+    \item \label{prob:dtb}\textbf{Ο νέος πυρήνας χρειάζεται device tree.} Με την εντολή εκκίνησης της εκφώνησης (μόνο \texttt{-kernel}, \texttt{-initrd}) ο πυρήνας 3.16 δεν τυπώνει \emph{τίποτα} στην κονσόλα και κολλάει. Ο 3.2.0-4-vexpress ήταν χτισμένος με board file για το vexpress και έπαιρνε την περιγραφή του υλικού από τα ATAGs του bootloader, ενώ ο 3.16 του δοθέντος config είναι \texttt{CONFIG\_ARCH\_MULTIPLATFORM=y}, \texttt{CONFIG\_USE\_OF=y}, χωρίς \texttt{CONFIG\_ARM\_APPENDED\_DTB}: αναγνωρίζει την πλατφόρμα μόνο από device tree. Το \texttt{make} είχε ήδη παράγει το \texttt{arch/arm/boot/dts/vexpress-v2p-ca9.dtb}, το οποίο δώσαμε στον QEMU με \texttt{-dtb}. Μετά από αυτό ο πυρήνας τυπώνει \texttt{Machine model: V2P-CA9}, βρίσκει την SD card (\texttt{mmcblk0: p1 p2 p3 < p5 >}) και την κάρτα δικτύου \texttt{smsc911x} και φτάνει κανονικά στο login (\texttt{results/boot\_new\_kernel.txt}).
+\end{enumerate}
+
+\subsection{Ερώτημα 1: \texttt{uname -a} Πριν και Μετά}
+
+Πριν την εγκατάσταση (\texttt{results/uname\_before.txt}):
+\begin{verbatim}
+Linux debian-armhf 3.2.0-4-vexpress #1 SMP Debian 3.2.51-1 armv7l GNU/Linux
+\end{verbatim}
+Μετά την εγκατάσταση και την εκκίνηση με τον νέο πυρήνα (\texttt{results/uname\_after.txt}):
+\begin{verbatim}
+Linux debian-armhf 3.16.84+ #1 SMP Sat Dec 5 16:15:28 EET 2026 armv7l GNU/Linux
+\end{verbatim}
+Το όνομα του νέου πυρήνα είναι \textbf{\texttt{3.16.84+}}. Το \texttt{/proc/version} δίνει επιπλέον ποιος και με ποιον compiler τον έχτισε:
+\begin{verbatim}
+before: Linux version 3.2.0-4-vexpress (debian-kernel@lists.debian.org)
+        (gcc version 4.6.3 (Debian 4.6.3-14) ) #1 SMP Debian 3.2.51-1
+after:  Linux version 3.16.84+ (zajason@zajason-MS-7D25) (gcc version 4.8.3
+        20140401 (prerelease) (crosstool-NG linaro-1.13.1-4.8-2014.04 -
+        Linaro GCC 4.8-2014.04) ) #1 SMP Sat Dec 5 16:15:28 EET 2026
+\end{verbatim}
+
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{|l|X|X|}
+        \hline
+        \textbf{Πεδίο} & \textbf{Πριν} & \textbf{Μετά} \\
+        \hline
+        kernel release (\texttt{-r}) & \texttt{3.2.0-4-vexpress} & \texttt{3.16.84+} \\
+        \hline
+        kernel version (\texttt{-v}) & \texttt{\#1 SMP Debian 3.2.51-1} & \texttt{\#1 SMP Sat Dec 5 16:15:28 EET 2026} \\
+        \hline
+        χτίστηκε από & Debian (\texttt{debian-kernel@}\allowbreak\texttt{lists.debian.org}) & εμάς, στο host της Άσκησης 2 \\
+        \hline
+        compiler & GCC 4.6.3 (native, Debian) & Linaro GCC 4.8.3 (cross) \\
+        \hline
+        hostname, machine, OS & \multicolumn{2}{c|}{ίδια: \texttt{debian-armhf}, \texttt{armv7l}, \texttt{GNU/Linux}} \\
+        \hline
+    \end{tabularx}
+    \caption{Διαφορές της \texttt{uname -a} (και του \texttt{/proc/version}) πριν και μετά τον νέο πυρήνα.}
+    \label{tab:uname}
+\end{table}
+
+Παρατηρήσεις:
+\begin{itemize}
+    \item Άλλαξαν μόνο τα πεδία που αφορούν τον πυρήνα (release, version, build). Τα πεδία του συστήματος (hostname, \texttt{armv7l}, \texttt{GNU/Linux}) έμειναν ίδια, αφού το root filesystem του Debian είναι το ίδιο.
+    \item Ο αρχικός πυρήνας ήταν ο επίσημος του Debian, με όνομα πακέτου ως release (\texttt{3.2.0-4} = ABI 4, flavour \texttt{vexpress}) και την έκδοση του πακέτου πηγής (\texttt{3.2.51-1}) στο version. Ο δικός μας χτίστηκε με το upstream σύστημα (\texttt{deb-pkg}), οπότε το release είναι η έκδοση του Makefile (\texttt{VERSION.PATCHLEVEL.SUBLEVEL} = 3.16.84) και το version είναι ο αύξων αριθμός build (\texttt{\#1}) με την ημερομηνία του build.
+    \item Το \texttt{+} στο τέλος το προσθέτει το \texttt{scripts/setlocalversion} όταν ο πηγαίος κώδικας είναι αποθετήριο git χωρίς tag στο τρέχον commit. Κάναμε \texttt{git init} στον κώδικα για να παράγουμε το \texttt{syscall.patch} με \texttt{git diff}, οπότε ο πυρήνας σημειώνεται ως «τροποποιημένος» σε σχέση με την έκδοση 3.16.84. Με \texttt{CONFIG\_LOCALVERSION} θα μπορούσαμε να δώσουμε δικό μας επίθεμα.
+    \item Στο \texttt{/boot} προστέθηκαν τα \texttt{vmlinuz-3.16.84+} (2.489.040~B έναντι 2.037.032~B του παλιού), \texttt{initrd.img-3.16.84+}, \texttt{System.map-3.16.84+} και \texttt{config-3.16.84+}, ενώ τα αρχεία του 3.2.0-4 παρέμειναν. Τα symlinks \texttt{/boot/vmlinuz} και \texttt{/boot/initrd.img} δείχνουν ακόμα στον 3.2.0-4: στο QEMU αυτό δεν έχει σημασία, γιατί ο πυρήνας που ξεκινά είναι αυτός που δίνουμε με \texttt{-kernel}, και ο παλιός πυρήνας εξακολουθεί να εκκινεί αν τον δώσουμε.
+\end{itemize}
+
+\subsection{Ερώτημα 2: Η Νέα Κλήση Συστήματος \texttt{sys\_greeting}}
+\label{sec:ex2_q2}
+
+Η κλήση συστήματος \texttt{greeting(int team\_no)} τυπώνει με \texttt{printk} στο log του πυρήνα τη φράση \texttt{Greeting from kernel and team no \%d} με τον αριθμό της ομάδας που της δίνεται ως όρισμα (για εμάς \textbf{12}) και τα ονόματα των μελών της ομάδας, και επιστρέφει 0. Στην αρχιτεκτονική ARM (EABI), ο αριθμός της κλήσης δίνεται στον καταχωρητή \texttt{r7} και η εντολή \texttt{svc \#0} οδηγεί στο \texttt{vector\_swi} (\texttt{arch/arm/kernel/entry-common.S}), που καλεί την αντίστοιχη συνάρτηση από τον πίνακα \texttt{sys\_call\_table}. Ο πίνακας αυτός δημιουργείται από το \texttt{arch/arm/kernel/calls.S}. Η τελευταία κλήση του 3.16 ήταν η \texttt{memfd\_create} (385), οπότε η δική μας πήρε τον αριθμό \textbf{386}. Αλλάξαμε πέντε αρχεία (όλα μαζί στο \texttt{part2\_kernel/syscall.patch}, και αυτούσια στο \texttt{part2\_kernel/kernel\_changes/}):
+
+\begin{enumerate}
+    \item \textbf{\texttt{kernel/greeting.c} (νέο):} η υλοποίηση. Η μακροεντολή \texttt{SYSCALL\_DEFINE1} ορίζει τη συνάρτηση \texttt{sys\_greeting} με τη σωστή σύμβαση κλήσης (\texttt{asmlinkage}) και τα metadata του πυρήνα για τις κλήσεις συστήματος.
+\begin{verbatim}
+#include <linux/kernel.h>
+#include <linux/syscalls.h>
+
+#define TEAM_NAME "Metsis - Zakynthinos"
+
+SYSCALL_DEFINE1(greeting, int, team_no)
+{
+        printk(KERN_INFO "Greeting from kernel and team no %d (%s)\n",
+               team_no, TEAM_NAME);
+        return 0;
+}
+\end{verbatim}
+    \item \textbf{\texttt{kernel/Makefile}:} προσθήκη του \texttt{greeting.o} στα πάντα μεταγλωττιζόμενα αντικείμενα (μέρος του \texttt{vmlinux}, όχι module):
+\begin{verbatim}
+ obj-y += locking/
++obj-y += greeting.o     # Lab 4: sys_greeting
+\end{verbatim}
+    \item \textbf{\texttt{arch/arm/kernel/calls.S}:} νέα εγγραφή στο τέλος του πίνακα, στη θέση 386:
+\begin{verbatim}
+ /* 385 */  CALL(sys_memfd_create)
++           CALL(sys_greeting)          /* Lab 4 */
+\end{verbatim}
+    Ο ARM απαιτεί το πλήθος των εγγραφών να είναι πολλαπλάσιο του 4. Το ίδιο το \texttt{calls.S} το συμπληρώνει με \texttt{sys\_ni\_syscall} (\texttt{syscalls\_padding}), και το \texttt{\_\_NR\_syscalls} στο \texttt{arch/arm/include/asm/unistd.h} είναι ήδη 388 ($\geq 387$ εγγραφές, πολλαπλάσιο του 4), οπότε δεν χρειάστηκε αλλαγή εκεί.
+    \item \textbf{\texttt{arch/arm/include/uapi/asm/unistd.h}:} ο αριθμός της κλήσης για το userspace (καταλήγει στο \texttt{/usr/include/asm/unistd.h} μέσω του πακέτου \texttt{linux-libc-dev}):
+\begin{verbatim}
+ #define __NR_memfd_create   (__NR_SYSCALL_BASE+385)
++#define __NR_greeting       (__NR_SYSCALL_BASE+386)  /* Lab 4 */
+\end{verbatim}
+    \item \textbf{\texttt{include/linux/syscalls.h}:} το πρωτότυπο της συνάρτησης για τον υπόλοιπο πυρήνα:
+\begin{verbatim}
++asmlinkage long sys_greeting(int team_no);   /* Lab 4 */
+\end{verbatim}
+\end{enumerate}
+
+\subsection{Ερώτημα 3: Πρόγραμμα που Χρησιμοποιεί τη Νέα Κλήση}
+
+Το \texttt{part2\_kernel/syscall\_test/test\_greeting.c} καλεί την κλήση μέσω της \texttt{syscall(2)} της glibc, που βάζει τον αριθμό στον \texttt{r7}, το όρισμα στον \texttt{r0} και εκτελεί \texttt{svc \#0}. Τα headers του cross-compiler δεν γνωρίζουν το \texttt{\_\_NR\_greeting}, οπότε το πρόγραμμα το ορίζει ως 386 αν λείπει:
+\begin{verbatim}
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/syscall.h>
+
+#ifndef __NR_greeting
+#define __NR_greeting 386
+#endif
+#define TEAM_NO 12    /* our team; another number can be given as argument */
+
+int main(int argc, char *argv[])
+{
+        int team_no = argc > 1 ? atoi(argv[1]) : TEAM_NO;
+        long ret = syscall(__NR_greeting, team_no);
+
+        if (ret < 0) {
+                fprintf(stderr, "syscall %d failed: %s\n",
+                        __NR_greeting, strerror(errno));
+                return 1;
+        }
+        printf("syscall %d (greeting) returned %ld, team no %d: see dmesg\n",
+               __NR_greeting, ret, team_no);
+        return 0;
+}
+\end{verbatim}
+
+Το μεταγλωττίσαμε στο host με \texttt{arm-linux-gnueabihf-gcc -Wall -O0 test\_greeting.c -o test\_greeting} (Linaro) και, για έλεγχο, και στο guest με τον δικό του \texttt{gcc} (\texttt{test\_greeting\_native}). Χωρίς όρισμα χρησιμοποιεί τον αριθμό της ομάδας μας, 12. Στο guest με τον \textbf{παλιό} πυρήνα η κλήση 386 δεν υπάρχει και ο πυρήνας επιστρέφει \texttt{-ENOSYS} (\texttt{results/test\_old\_kernel.txt}):
+\begin{verbatim}
+root@debian-armhf:~# uname -r
+3.2.0-4-vexpress
+root@debian-armhf:~# ./test_greeting
+syscall 386 failed: Function not implemented
+\end{verbatim}
+Με τον \textbf{νέο} πυρήνα (\texttt{results/dmesg\_greeting.txt}):
+\begin{verbatim}
+root@debian-armhf:~# uname -r
+3.16.84+
+root@debian-armhf:~# ./test_greeting
+syscall 386 (greeting) returned 0, team no 12: see dmesg
+root@debian-armhf:~# ./test_greeting_native 12
+syscall 386 (greeting) returned 0, team no 12: see dmesg
+root@debian-armhf:~# dmesg | grep Greeting
+[   34.384118] Greeting from kernel and team no 12 (Metsis - Zakynthinos)
+[   34.395028] Greeting from kernel and team no 12 (Metsis - Zakynthinos)
+\end{verbatim}
+Το εγκατεστημένο \texttt{linux-libc-dev} του νέου πυρήνα περιέχει πλέον στο \texttt{/usr/include/asm/unistd.h} τη γραμμή \texttt{\#define \_\_NR\_greeting (\_\_NR\_SYSCALL\_BASE+386)}, οπότε στο guest το \texttt{\_\_NR\_greeting} έρχεται από το \texttt{<sys/syscall.h>} και το \texttt{\#ifndef} του προγράμματος δεν χρειάζεται.
+
+\subsection{Παραδοτέα}
+
+\begin{itemize}
+    \item Αλλαγμένα αρχεία του πυρήνα: \texttt{part2\_kernel/kernel\_changes/} (ίδια διαδρομή με το source tree) και ως ένα diff στο \texttt{part2\_kernel/syscall.patch}.
+    \item Τελικό image του πυρήνα: \texttt{part2\_kernel/image/vmlinuz-3.16.84+}. Στον ίδιο φάκελο βρίσκονται και τα \texttt{initrd.img-3.16.84+} και \texttt{vexpress-v2p-ca9.dtb}, που χρειάζονται για την εκκίνηση.
+    \item Πρόγραμμα του ερωτήματος 3: \texttt{part2\_kernel/syscall\_test/test\_greeting.c}.
+    \item Έξοδοι: \texttt{part2\_kernel/results/} (\texttt{uname} πριν/μετά, \texttt{dpkg -{}-info}, \texttt{dmesg}, εκκίνηση).
+\end{itemize}
 
 \end{document}

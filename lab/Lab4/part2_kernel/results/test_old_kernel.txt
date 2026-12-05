@@ -1,0 +1,8 @@
+# uname -r
+3.2.0-4-vexpress
+# ./test_greeting
+syscall 386 failed: Function not implemented
+exit=1
+# ./test_greeting 12
+syscall 386 failed: Function not implemented
+exit=1
