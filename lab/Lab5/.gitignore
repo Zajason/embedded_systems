@@ -1,0 +1,17 @@
+# tool output, kept local
+*_vivado/
+*.xpr
+*.cache/
+*.runs/
+*.gen/
+*.srcs/
+*.ip_user_files/
+*.hw/
+.Xil/
+_ide/
+vitis_workspace/
+*.jou
+*.log
+*.str
+Xilinx.lic
+*.lic

@@ -8,6 +8,7 @@ Achilleas-Odysseas Metsis, Iason Zakynthinos.
 | [Lab 1](lab/Lab1) | Loop optimizations and design space exploration of the PHODS motion estimation kernel; cache DSE in gem5 | Renesas S7G2 (Cortex-M4), gem5 | [lab1_report.pdf](lab/Lab1/lab1_report.pdf) |
 | [Lab 2](lab/Lab2) | Dynamic data type refinement (DDTR) and dynamic memory management (DMM) of YOLOv5 Non-Maximum Suppression | AUP-ZU3 (Zynq UltraScale+, Cortex-A53) | [lab2_el23408.pdf](lab/Lab2/report/lab2_el23408.pdf) ([source](lab/Lab2/report/lab2_report.tex)) |
 | [Lab 4](lab/Lab4) | Cross-compiling for ARM (crosstool-ng, Linaro), building a Linux kernel with a new system call | QEMU vexpress-a9 (Cortex-A9), Debian armhf | [lab4_report.pdf](lab/Lab4/report/lab4_report.pdf) ([source](lab/Lab4/report/lab4_report.tex)) |
+| [Lab 5](lab/Lab5) | High-Level Synthesis: FPGA accelerator for a KNN movie recommender (Vitis HLS, Vivado) | AUP-ZU3 (Zynq UltraScale+ PL + Cortex-A53) | in progress |
 
 ---
 
