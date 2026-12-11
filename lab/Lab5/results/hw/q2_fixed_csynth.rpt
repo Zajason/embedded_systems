@@ -1,0 +1,579 @@
+
+
+================================================================
+== Synthesis Summary Report of 'calcDistancesHW'
+================================================================
++ General Information: 
+    * Date:           Fri Dec 11 08:49:17 2026
+    * Version:        2026.2 (Build 6713330 on Nov  6 2026)
+    * Project:        build
+    * Solution:       hls (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xczu3eg-sfvc784-2-e
+    
+
+* Performance & Resource Estimates: 
++--------------------------------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+----------+---------+-----------+-------------+-----+
+|                            Modules                           | Issue|               | Iteration|         | Trip |          |       Latency       |      |          |         |           |             |     |
+|                            & Loops                           | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack|   BRAM   |   DSP   |     FF    |     LUT     | URAM|
++--------------------------------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+----------+---------+-----------+-------------+-----+
+|+ calcDistancesHW                                             |     -|              -|         -|     9557|     -|        no|     9556|  9.556e+04|  0.00|  44 (10%)|  32 (8%)|  3746 (2%)|  10820 (15%)|    -|
+| + calcDistancesHW_Pipeline_LOAD_DATA_HW_TMP_LOAD_DATA_USERS  |     -|              -|         -|     8198|     -|       yes|     8197|  8.197e+04|  0.00|         -|        -|  711 (~0%)|    3243 (4%)|    -|
+|  o LOAD_DATA_HW_TMP_LOAD_DATA_USERS                          |     -|              -|         5|        1|  8192|       yes|     8195|  8.195e+04|  7.30|         -|        -|          -|            -|    -|
+| + calcDistancesHW_Pipeline_LOAD_MOVIE_TMP                    |     -|              -|         -|       35|     -|       yes|       34|    340.000|  5.67|         -|        -|  392 (~0%)|    202 (~0%)|    -|
+|  o LOAD_MOVIE_TMP                                            |     -|              -|         1|        1|    32|       yes|       32|    320.000|  7.30|         -|        -|          -|            -|    -|
+| + calcDistancesHW_Pipeline_COMPUTE_DISTS                     |     -|              -|         -|     1044|     -|       yes|     1043|  1.043e+04|  0.22|         -|  32 (8%)|  920 (~0%)|    4482 (6%)|    -|
+|  o COMPUTE_DISTS                                             |     -|              -|        19|        1|  1024|       yes|     1041|  1.041e+04|  7.30|         -|        -|          -|            -|    -|
+| + calcDistancesHW_Pipeline_WRITE_DISTS                       |     -|              -|         -|      260|     -|       yes|      259|  2.590e+03|  0.00|         -|        -|  144 (~0%)|     67 (~0%)|    -|
+|  o WRITE_DISTS                                               |     -|              -|         3|        1|   256|       yes|      257|  2.570e+03|  7.30|         -|        -|          -|            -|    -|
++--------------------------------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+----------+---------+-----------+-------------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* M_AXI
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| Interface  | Read/Write | Data Width | Address Width | Latency | Offset | Offset Interfaces | Register | Max Widen | Max Read     | Max Write    | Num Read    | Num Write   | Resource Estimate |
+|            |            | (SW->HW)   |               |         |        |                   |          | Bitwidth  | Burst Length | Burst Length | Outstanding | Outstanding |                   |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| m_axi_gmem | READ_WRITE | 32 -> 128  | 64            | 0       | slave  | s_axi_control     | 0        | 128       | 16           | 16           | 16          | 16          | BRAM=8            |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+
+* S_AXILITE Interfaces
++---------------+------------+---------------+--------+----------+----------------+
+| Interface     | Data Width | Address Width | Offset | Register | Data Interface |
++---------------+------------+---------------+--------+----------+----------------+
+| s_axi_control | 32         | 6             | 16     | 0        | m_axi_gmem     |
++---------------+------------+---------------+--------+----------+----------------+
+
+* S_AXILITE Registers
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| Interface     | Register   | Offset | Width | Access | Description                      | Bit Fields                                                           |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| s_axi_control | CTRL       | 0x00   | 32    | RW     | Control signals                  | 0=AP_START 1=AP_DONE 2=AP_IDLE 3=AP_READY 7=AUTO_RESTART 9=INTERRUPT |
+| s_axi_control | GIER       | 0x04   | 32    | RW     | Global Interrupt Enable Register | 0=Enable                                                             |
+| s_axi_control | IP_IER     | 0x08   | 32    | RW     | IP Interrupt Enable Register     | 0=CHAN0_INT_EN 1=CHAN1_INT_EN                                        |
+| s_axi_control | IP_ISR     | 0x0c   | 32    | RW     | IP Interrupt Status Register     | 0=CHAN0_INT_ST 1=CHAN1_INT_ST                                        |
+| s_axi_control | data_hw_1  | 0x10   | 32    | W      | Data signal of data_hw           |                                                                      |
+| s_axi_control | data_hw_2  | 0x14   | 32    | W      | Data signal of data_hw           |                                                                      |
+| s_axi_control | dists_hw_1 | 0x1c   | 32    | W      | Data signal of dists_hw          |                                                                      |
+| s_axi_control | dists_hw_2 | 0x20   | 32    | W      | Data signal of dists_hw          |                                                                      |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------+
+| Interface | Type       | Ports     |
++-----------+------------+-----------+
+| ap_clk    | clock      | ap_clk    |
+| ap_rst_n  | reset      | ap_rst_n  |
+| interrupt | interrupt  | interrupt |
+| ap_ctrl   | ap_ctrl_hs |           |
++-----------+------------+-----------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+----------+
+| Argument | Direction | Datatype |
++----------+-----------+----------+
+| data_hw  | inout     | float*   |
+| dists_hw | inout     | float*   |
++----------+-----------+----------+
+
+* SW-to-HW Mapping
++----------+---------------+-----------+----------+--------------------------------------+
+| Argument | HW Interface  | HW Type   | HW Usage | HW Info                              |
++----------+---------------+-----------+----------+--------------------------------------+
+| data_hw  | m_axi_gmem    | interface |          | channel=0                            |
+| data_hw  | s_axi_control | register  | offset   | name=data_hw_1 offset=0x10 range=32  |
+| data_hw  | s_axi_control | register  | offset   | name=data_hw_2 offset=0x14 range=32  |
+| dists_hw | m_axi_gmem    | interface |          | channel=0                            |
+| dists_hw | s_axi_control | register  | offset   | name=dists_hw_1 offset=0x1c range=32 |
+| dists_hw | s_axi_control | register  | offset   | name=dists_hw_2 offset=0x20 range=32 |
++----------+---------------+-----------+----------+--------------------------------------+
+
+
+================================================================
+== M_AXI Burst Information
+================================================================
+ Note: All burst requests might be further partitioned into multiple requests during RTL generation based on max_read_burst_length or max_write_burst_length settings.
+
+* Inferred Burst Summary
++--------------+-----------+--------+-------+------------------+-----------------------+
+| HW Interface | Direction | Length | Width | Loop             | Loop Location         |
++--------------+-----------+--------+-------+------------------+-----------------------+
+| m_axi_gmem   | read      | 8192   | 128   | LOAD_DATA_HW_TMP | src/calcDist.cpp:29:2 |
+| m_axi_gmem   | write     | 256    | 128   | WRITE_DISTS      | src/calcDist.cpp:60:2 |
++--------------+-----------+--------+-------+------------------+-----------------------+
+
+* All M_AXI Variable Accesses
++--------------+----------+------------------------+-----------+--------------+--------+------------------+-----------------------+------------+----------------------------------------------------------------------------------------------------------+
+| HW Interface | Variable | Access Location        | Direction | Burst Status | Length | Loop             | Loop Location         | Resolution | Problem                                                                                                  |
++--------------+----------+------------------------+-----------+--------------+--------+------------------+-----------------------+------------+----------------------------------------------------------------------------------------------------------+
+| m_axi_gmem   | data_hw  | src/calcDist.cpp:29:2  | read      | Widen Fail   |        | LOAD_DATA_USERS  | src/calcDist.cpp:31:3 | 214-353    | Could not widen since type i128 size is greater than or equal to the max_widen_bitwidth threshold of 128 |
+| m_axi_gmem   | data_hw  | src/calcDist.cpp:34:24 | read      | Widened      | 8192   | LOAD_DATA_USERS  | src/calcDist.cpp:31:3 |            |                                                                                                          |
+| m_axi_gmem   | data_hw  | src/calcDist.cpp:34:24 | read      | Inferred     | 32768  | LOAD_DATA_HW_TMP | src/calcDist.cpp:29:2 |            |                                                                                                          |
+| m_axi_gmem   | dists_hw | src/calcDist.cpp:60:2  | write     | Widen Fail   |        | WRITE_DISTS      | src/calcDist.cpp:60:2 | 214-353    | Could not widen since type i128 size is greater than or equal to the max_widen_bitwidth threshold of 128 |
+| m_axi_gmem   | dists_hw | src/calcDist.cpp:63:15 | write     | Widened      | 256    | WRITE_DISTS      | src/calcDist.cpp:60:2 |            |                                                                                                          |
+| m_axi_gmem   | dists_hw | src/calcDist.cpp:63:15 | write     | Inferred     | 1024   | WRITE_DISTS      | src/calcDist.cpp:60:2 |            |                                                                                                          |
++--------------+----------+------------------------+-----------+--------------+--------+------------------+-----------------------+------------+----------------------------------------------------------------------------------------------------------+
+
+    * Resolution URL: docs.amd.com/access/sources/dita/topic?Doc_Version=2026.2%20English&url=ug1448-hls-guidance&resourceid=XXX-YYY.html (replace XXX-YYY with column value)
+
+================================================================
+== Bind Op Report
+================================================================
++--------------------------------------------------------------+-----+--------+----------------+-----------+--------------------------+---------+
+| Name                                                         | DSP | Pragma | Variable       | Op        | Impl                     | Latency |
++--------------------------------------------------------------+-----+--------+----------------+-----------+--------------------------+---------+
+| + calcDistancesHW                                            | 32  |        |                |           |                          |         |
+|  + calcDistancesHW_Pipeline_LOAD_DATA_HW_TMP_LOAD_DATA_USERS | 0   |        |                |           |                          |         |
+|    icmp_ln29_fu_675_p2                                       |     |        | icmp_ln29      | seteq     | auto                     | 0       |
+|    add_ln29_fu_681_p2                                        |     |        | add_ln29       | add       | fabric                   | 0       |
+|    select_ln31_fu_702_p3                                     |     |        | select_ln31    | select    | auto_sel                 | 0       |
+|    empty_63_fu_1978_p3                                       |     |        | empty_63       | select    | auto_sel                 | 0       |
+|    add_ln29_1_fu_1985_p2                                     |     |        | add_ln29_1     | add       | fabric                   | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U1                               |     |        | pf_6           | fpext     | auto                     | 1       |
+|    sub_ln34_fu_899_p2                                        |     |        | sub_ln34       | sub       | fabric                   | 0       |
+|    select_ln34_fu_905_p3                                     |     |        | select_ln34    | select    | auto_sel                 | 0       |
+|    icmp_ln34_fu_913_p2                                       |     |        | icmp_ln34      | seteq     | auto                     | 0       |
+|    sub_ln34_1_fu_919_p2                                      |     |        | sub_ln34_1     | sub       | fabric                   | 0       |
+|    icmp_ln34_1_fu_933_p2                                     |     |        | icmp_ln34_1    | setgt     | auto                     | 0       |
+|    add_ln34_fu_939_p2                                        |     |        | add_ln34       | add       | fabric                   | 0       |
+|    sub_ln34_2_fu_949_p2                                      |     |        | sub_ln34_2     | sub       | fabric                   | 0       |
+|    select_ln34_1_fu_955_p3                                   |     |        | select_ln34_1  | select    | auto_sel                 | 0       |
+|    icmp_ln34_2_fu_963_p2                                     |     |        | icmp_ln34_2    | seteq     | auto                     | 0       |
+|    icmp_ln34_3_fu_973_p2                                     |     |        | icmp_ln34_3    | setlt     | auto                     | 0       |
+|    select_ln34_16_fu_979_p3                                  |     |        | select_ln34_16 | select    | auto_sel                 | 0       |
+|    ashr_ln34_fu_991_p2                                       |     |        | ashr_ln34      | ashr      | auto_pipe                | 0       |
+|    select_ln34_2_fu_1001_p3                                  |     |        | select_ln34_2  | select    | auto_sel                 | 0       |
+|    icmp_ln34_4_fu_1009_p2                                    |     |        | icmp_ln34_4    | setgt     | auto                     | 0       |
+|    icmp_ln34_5_fu_1015_p2                                    |     |        | icmp_ln34_5    | setlt     | auto                     | 0       |
+|    shl_ln34_fu_1025_p2                                       |     |        | shl_ln34       | shl       | auto_pipe                | 0       |
+|    storemerge5_i_fu_1111_p8                                  |     |        | select_ln34_3  | select    | auto_sel                 | 0       |
+|    tmp_3_fu_1045_p2                                          |     |        | add_ln34_1     | add       | fabric                   | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U5                           |     |        | tmp_3          | bitselect | auto                     | 0       |
+|    cond63_i_fu_1053_p3                                       |     |        | cond63_i       | select    | auto_sel                 | 0       |
+|    storemerge5_i_fu_1111_p6                                  |     |        | add_ln34_2     | add       | fabric                   | 0       |
+|    xor_ln34_fu_1071_p2                                       |     |        | xor_ln34       | xor       | auto                     | 0       |
+|    and_ln34_fu_1077_p2                                       |     |        | and_ln34       | and       | auto                     | 0       |
+|    or_ln34_fu_1083_p2                                        |     |        | or_ln34        | or        | auto                     | 0       |
+|    xor_ln34_1_fu_1089_p2                                     |     |        | xor_ln34_1     | xor       | auto                     | 0       |
+|    and_ln34_1_fu_1095_p2                                     |     |        | and_ln34_1     | and       | auto                     | 0       |
+|    sparsemux_9_3_12_1_1_U6                                   |     |        | storemerge5_i  | sparsemux | onehotencoding_realdef   | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U2                               |     |        | pf_5           | fpext     | auto                     | 1       |
+|    sub_ln34_3_fu_1179_p2                                     |     |        | sub_ln34_3     | sub       | fabric                   | 0       |
+|    select_ln34_4_fu_1185_p3                                  |     |        | select_ln34_4  | select    | auto_sel                 | 0       |
+|    icmp_ln34_7_fu_1193_p2                                    |     |        | icmp_ln34_7    | seteq     | auto                     | 0       |
+|    sub_ln34_4_fu_1199_p2                                     |     |        | sub_ln34_4     | sub       | fabric                   | 0       |
+|    icmp_ln34_8_fu_1213_p2                                    |     |        | icmp_ln34_8    | setgt     | auto                     | 0       |
+|    add_ln34_3_fu_1219_p2                                     |     |        | add_ln34_3     | add       | fabric                   | 0       |
+|    sub_ln34_5_fu_1229_p2                                     |     |        | sub_ln34_5     | sub       | fabric                   | 0       |
+|    select_ln34_5_fu_1235_p3                                  |     |        | select_ln34_5  | select    | auto_sel                 | 0       |
+|    icmp_ln34_9_fu_1243_p2                                    |     |        | icmp_ln34_9    | seteq     | auto                     | 0       |
+|    icmp_ln34_10_fu_1253_p2                                   |     |        | icmp_ln34_10   | setlt     | auto                     | 0       |
+|    select_ln34_17_fu_1259_p3                                 |     |        | select_ln34_17 | select    | auto_sel                 | 0       |
+|    ashr_ln34_1_fu_1271_p2                                    |     |        | ashr_ln34_1    | ashr      | auto_pipe                | 0       |
+|    select_ln34_6_fu_1281_p3                                  |     |        | select_ln34_6  | select    | auto_sel                 | 0       |
+|    icmp_ln34_11_fu_1289_p2                                   |     |        | icmp_ln34_11   | setgt     | auto                     | 0       |
+|    icmp_ln34_12_fu_1295_p2                                   |     |        | icmp_ln34_12   | setlt     | auto                     | 0       |
+|    shl_ln34_1_fu_1305_p2                                     |     |        | shl_ln34_1     | shl       | auto_pipe                | 0       |
+|    storemerge5_i1_fu_1391_p8                                 |     |        | select_ln34_7  | select    | auto_sel                 | 0       |
+|    tmp_5_fu_1325_p2                                          |     |        | add_ln34_4     | add       | fabric                   | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U7                           |     |        | tmp_5          | bitselect | auto                     | 0       |
+|    cond63_i260_fu_1333_p3                                    |     |        | cond63_i260    | select    | auto_sel                 | 0       |
+|    storemerge5_i1_fu_1391_p6                                 |     |        | add_ln34_5     | add       | fabric                   | 0       |
+|    xor_ln34_2_fu_1351_p2                                     |     |        | xor_ln34_2     | xor       | auto                     | 0       |
+|    and_ln34_2_fu_1357_p2                                     |     |        | and_ln34_2     | and       | auto                     | 0       |
+|    or_ln34_1_fu_1363_p2                                      |     |        | or_ln34_1      | or        | auto                     | 0       |
+|    xor_ln34_3_fu_1369_p2                                     |     |        | xor_ln34_3     | xor       | auto                     | 0       |
+|    and_ln34_3_fu_1375_p2                                     |     |        | and_ln34_3     | and       | auto                     | 0       |
+|    sparsemux_9_3_12_1_1_U8                                   |     |        | storemerge5_i1 | sparsemux | onehotencoding_realdef   | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U3                               |     |        | pf_4           | fpext     | auto                     | 1       |
+|    sub_ln34_6_fu_1459_p2                                     |     |        | sub_ln34_6     | sub       | fabric                   | 0       |
+|    select_ln34_8_fu_1465_p3                                  |     |        | select_ln34_8  | select    | auto_sel                 | 0       |
+|    icmp_ln34_13_fu_1473_p2                                   |     |        | icmp_ln34_13   | seteq     | auto                     | 0       |
+|    sub_ln34_7_fu_1479_p2                                     |     |        | sub_ln34_7     | sub       | fabric                   | 0       |
+|    icmp_ln34_14_fu_1493_p2                                   |     |        | icmp_ln34_14   | setgt     | auto                     | 0       |
+|    add_ln34_6_fu_1499_p2                                     |     |        | add_ln34_6     | add       | fabric                   | 0       |
+|    sub_ln34_8_fu_1509_p2                                     |     |        | sub_ln34_8     | sub       | fabric                   | 0       |
+|    select_ln34_9_fu_1515_p3                                  |     |        | select_ln34_9  | select    | auto_sel                 | 0       |
+|    icmp_ln34_15_fu_1523_p2                                   |     |        | icmp_ln34_15   | seteq     | auto                     | 0       |
+|    icmp_ln34_16_fu_1533_p2                                   |     |        | icmp_ln34_16   | setlt     | auto                     | 0       |
+|    select_ln34_18_fu_1539_p3                                 |     |        | select_ln34_18 | select    | auto_sel                 | 0       |
+|    ashr_ln34_2_fu_1551_p2                                    |     |        | ashr_ln34_2    | ashr      | auto_pipe                | 0       |
+|    select_ln34_10_fu_1561_p3                                 |     |        | select_ln34_10 | select    | auto_sel                 | 0       |
+|    icmp_ln34_17_fu_1569_p2                                   |     |        | icmp_ln34_17   | setgt     | auto                     | 0       |
+|    icmp_ln34_18_fu_1575_p2                                   |     |        | icmp_ln34_18   | setlt     | auto                     | 0       |
+|    shl_ln34_2_fu_1585_p2                                     |     |        | shl_ln34_2     | shl       | auto_pipe                | 0       |
+|    storemerge5_i2_fu_1671_p8                                 |     |        | select_ln34_11 | select    | auto_sel                 | 0       |
+|    tmp_8_fu_1605_p2                                          |     |        | add_ln34_7     | add       | fabric                   | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U9                           |     |        | tmp_8          | bitselect | auto                     | 0       |
+|    cond63_i305_fu_1613_p3                                    |     |        | cond63_i305    | select    | auto_sel                 | 0       |
+|    storemerge5_i2_fu_1671_p6                                 |     |        | add_ln34_8     | add       | fabric                   | 0       |
+|    xor_ln34_4_fu_1631_p2                                     |     |        | xor_ln34_4     | xor       | auto                     | 0       |
+|    and_ln34_4_fu_1637_p2                                     |     |        | and_ln34_4     | and       | auto                     | 0       |
+|    or_ln34_2_fu_1643_p2                                      |     |        | or_ln34_2      | or        | auto                     | 0       |
+|    xor_ln34_5_fu_1649_p2                                     |     |        | xor_ln34_5     | xor       | auto                     | 0       |
+|    and_ln34_5_fu_1655_p2                                     |     |        | and_ln34_5     | and       | auto                     | 0       |
+|    sparsemux_9_3_12_1_1_U10                                  |     |        | storemerge5_i2 | sparsemux | onehotencoding_realdef   | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U4                               |     |        | pf             | fpext     | auto                     | 1       |
+|    sub_ln34_9_fu_1739_p2                                     |     |        | sub_ln34_9     | sub       | fabric                   | 0       |
+|    select_ln34_12_fu_1745_p3                                 |     |        | select_ln34_12 | select    | auto_sel                 | 0       |
+|    icmp_ln34_19_fu_1753_p2                                   |     |        | icmp_ln34_19   | seteq     | auto                     | 0       |
+|    sub_ln34_10_fu_1759_p2                                    |     |        | sub_ln34_10    | sub       | fabric                   | 0       |
+|    icmp_ln34_20_fu_1773_p2                                   |     |        | icmp_ln34_20   | setgt     | auto                     | 0       |
+|    add_ln34_9_fu_1779_p2                                     |     |        | add_ln34_9     | add       | fabric                   | 0       |
+|    sub_ln34_11_fu_1789_p2                                    |     |        | sub_ln34_11    | sub       | fabric                   | 0       |
+|    select_ln34_13_fu_1795_p3                                 |     |        | select_ln34_13 | select    | auto_sel                 | 0       |
+|    icmp_ln34_21_fu_1803_p2                                   |     |        | icmp_ln34_21   | seteq     | auto                     | 0       |
+|    icmp_ln34_22_fu_1813_p2                                   |     |        | icmp_ln34_22   | setlt     | auto                     | 0       |
+|    select_ln34_19_fu_1819_p3                                 |     |        | select_ln34_19 | select    | auto_sel                 | 0       |
+|    ashr_ln34_3_fu_1831_p2                                    |     |        | ashr_ln34_3    | ashr      | auto_pipe                | 0       |
+|    select_ln34_14_fu_1841_p3                                 |     |        | select_ln34_14 | select    | auto_sel                 | 0       |
+|    icmp_ln34_23_fu_1849_p2                                   |     |        | icmp_ln34_23   | setgt     | auto                     | 0       |
+|    icmp_ln34_24_fu_1855_p2                                   |     |        | icmp_ln34_24   | setlt     | auto                     | 0       |
+|    shl_ln34_3_fu_1865_p2                                     |     |        | shl_ln34_3     | shl       | auto_pipe                | 0       |
+|    storemerge5_i3_fu_1951_p8                                 |     |        | select_ln34_15 | select    | auto_sel                 | 0       |
+|    tmp_11_fu_1885_p2                                         |     |        | add_ln34_10    | add       | fabric                   | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U11                          |     |        | tmp_11         | bitselect | auto                     | 0       |
+|    cond63_i350_fu_1893_p3                                    |     |        | cond63_i350    | select    | auto_sel                 | 0       |
+|    storemerge5_i3_fu_1951_p6                                 |     |        | add_ln34_11    | add       | fabric                   | 0       |
+|    xor_ln34_6_fu_1911_p2                                     |     |        | xor_ln34_6     | xor       | auto                     | 0       |
+|    and_ln34_6_fu_1917_p2                                     |     |        | and_ln34_6     | and       | auto                     | 0       |
+|    or_ln34_3_fu_1923_p2                                      |     |        | or_ln34_3      | or        | auto                     | 0       |
+|    xor_ln34_7_fu_1929_p2                                     |     |        | xor_ln34_7     | xor       | auto                     | 0       |
+|    and_ln34_7_fu_1935_p2                                     |     |        | and_ln34_7     | and       | auto                     | 0       |
+|    sparsemux_9_3_12_1_1_U12                                  |     |        | storemerge5_i3 | sparsemux | onehotencoding_realdef   | 0       |
+|    add_ln31_fu_732_p2                                        |     |        | add_ln31       | add       | fabric                   | 0       |
+|  + calcDistancesHW_Pipeline_LOAD_MOVIE_TMP                   | 0   |        |                |           |                          |         |
+|    icmp_ln39_fu_780_p2                                       |     |        | icmp_ln39      | seteq     | auto                     | 0       |
+|    add_ln39_fu_786_p2                                        |     |        | add_ln39       | add       | fabric                   | 0       |
+|    sparsemux_65_5_12_1_1_U16                                 |     |        | movie_tmp      | sparsemux | compactencoding_dontcare | 0       |
+|  + calcDistancesHW_Pipeline_COMPUTE_DISTS                    | 32  |        |                |           |                          |         |
+|    icmp_ln46_fu_895_p2                                       |     |        | icmp_ln46      | seteq     | auto                     | 0       |
+|    add_ln46_fu_901_p2                                        |     |        | add_ln46       | add       | fabric                   | 0       |
+|    icmp_ln53_fu_944_p2                                       |     |        | icmp_ln53      | setgt     | auto                     | 0       |
+|    sub_ln53_fu_949_p2                                        |     |        | sub_ln53       | sub       | fabric                   | 0       |
+|    sub_ln53_1_fu_954_p2                                      |     |        | sub_ln53_1     | sub       | fabric                   | 0       |
+|    diff_fu_959_p3                                            |     |        | diff           | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U19                                  | 1   |        | mul_ln54       | mul       | auto                     | 0       |
+|    sum_1_fu_999_p2                                           |     |        | sum_1          | add       | fabric                   | 0       |
+|    icmp_ln53_1_fu_1005_p2                                    |     |        | icmp_ln53_1    | setgt     | auto                     | 0       |
+|    sub_ln53_2_fu_1010_p2                                     |     |        | sub_ln53_2     | sub       | fabric                   | 0       |
+|    sub_ln53_3_fu_1015_p2                                     |     |        | sub_ln53_3     | sub       | fabric                   | 0       |
+|    diff_1_fu_1020_p3                                         |     |        | diff_1         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U20                                  | 1   |        | mul_ln54_1     | mul       | auto                     | 0       |
+|    add_ln54_fu_1050_p2                                       |     |        | add_ln54       | add       | fabric                   | 0       |
+|    sum_3_fu_1078_p2                                          |     |        | sum_3          | add       | fabric                   | 0       |
+|    icmp_ln53_2_fu_1084_p2                                    |     |        | icmp_ln53_2    | setgt     | auto                     | 0       |
+|    sub_ln53_4_fu_1089_p2                                     |     |        | sub_ln53_4     | sub       | fabric                   | 0       |
+|    sub_ln53_5_fu_1094_p2                                     |     |        | sub_ln53_5     | sub       | fabric                   | 0       |
+|    diff_2_fu_1099_p3                                         |     |        | diff_2         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U21                                  | 1   |        | mul_ln54_2     | mul       | auto                     | 0       |
+|    add_ln54_2_fu_1159_p2                                     |     |        | add_ln54_2     | add       | fabric                   | 0       |
+|    sum_5_fu_1177_p2                                          |     |        | sum_5          | add       | fabric                   | 0       |
+|    icmp_ln53_3_fu_1129_p2                                    |     |        | icmp_ln53_3    | setgt     | auto                     | 0       |
+|    sub_ln53_6_fu_1134_p2                                     |     |        | sub_ln53_6     | sub       | fabric                   | 0       |
+|    sub_ln53_7_fu_1139_p2                                     |     |        | sub_ln53_7     | sub       | fabric                   | 0       |
+|    diff_3_fu_1144_p3                                         |     |        | diff_3         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U22                                  | 1   |        | mul_ln54_3     | mul       | auto                     | 0       |
+|    add_ln54_4_fu_1204_p2                                     |     |        | add_ln54_4     | add       | fabric                   | 0       |
+|    sum_7_fu_1232_p2                                          |     |        | sum_7          | add       | fabric                   | 0       |
+|    icmp_ln53_4_fu_1238_p2                                    |     |        | icmp_ln53_4    | setgt     | auto                     | 0       |
+|    sub_ln53_8_fu_1243_p2                                     |     |        | sub_ln53_8     | sub       | fabric                   | 0       |
+|    sub_ln53_9_fu_1248_p2                                     |     |        | sub_ln53_9     | sub       | fabric                   | 0       |
+|    diff_4_fu_1253_p3                                         |     |        | diff_4         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U23                                  | 1   |        | mul_ln54_4     | mul       | auto                     | 0       |
+|    add_ln54_6_fu_1283_p2                                     |     |        | add_ln54_6     | add       | fabric                   | 0       |
+|    sum_9_fu_1311_p2                                          |     |        | sum_9          | add       | fabric                   | 0       |
+|    icmp_ln53_5_fu_1317_p2                                    |     |        | icmp_ln53_5    | setgt     | auto                     | 0       |
+|    sub_ln53_10_fu_1322_p2                                    |     |        | sub_ln53_10    | sub       | fabric                   | 0       |
+|    sub_ln53_11_fu_1327_p2                                    |     |        | sub_ln53_11    | sub       | fabric                   | 0       |
+|    diff_5_fu_1332_p3                                         |     |        | diff_5         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U24                                  | 1   |        | mul_ln54_5     | mul       | auto                     | 0       |
+|    add_ln54_8_fu_1362_p2                                     |     |        | add_ln54_8     | add       | fabric                   | 0       |
+|    sum_11_fu_1457_p2                                         |     |        | sum_11         | add       | fabric                   | 0       |
+|    icmp_ln53_6_fu_1386_p2                                    |     |        | icmp_ln53_6    | setgt     | auto                     | 0       |
+|    sub_ln53_12_fu_1391_p2                                    |     |        | sub_ln53_12    | sub       | fabric                   | 0       |
+|    sub_ln53_13_fu_1396_p2                                    |     |        | sub_ln53_13    | sub       | fabric                   | 0       |
+|    diff_6_fu_1401_p3                                         |     |        | diff_6         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U25                                  | 1   |        | mul_ln54_6     | mul       | auto                     | 0       |
+|    add_ln54_10_fu_1470_p2                                    |     |        | add_ln54_10    | add       | fabric                   | 0       |
+|    sum_13_fu_1488_p2                                         |     |        | sum_13         | add       | fabric                   | 0       |
+|    icmp_ln53_7_fu_1431_p2                                    |     |        | icmp_ln53_7    | setgt     | auto                     | 0       |
+|    sub_ln53_14_fu_1436_p2                                    |     |        | sub_ln53_14    | sub       | fabric                   | 0       |
+|    sub_ln53_15_fu_1441_p2                                    |     |        | sub_ln53_15    | sub       | fabric                   | 0       |
+|    diff_7_fu_1446_p3                                         |     |        | diff_7         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U26                                  | 1   |        | mul_ln54_7     | mul       | auto                     | 0       |
+|    add_ln54_12_fu_1515_p2                                    |     |        | add_ln54_12    | add       | fabric                   | 0       |
+|    sum_15_fu_1543_p2                                         |     |        | sum_15         | add       | fabric                   | 0       |
+|    icmp_ln53_8_fu_1549_p2                                    |     |        | icmp_ln53_8    | setgt     | auto                     | 0       |
+|    sub_ln53_16_fu_1554_p2                                    |     |        | sub_ln53_16    | sub       | fabric                   | 0       |
+|    sub_ln53_17_fu_1559_p2                                    |     |        | sub_ln53_17    | sub       | fabric                   | 0       |
+|    diff_8_fu_1564_p3                                         |     |        | diff_8         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U27                                  | 1   |        | mul_ln54_8     | mul       | auto                     | 0       |
+|    add_ln54_14_fu_1594_p2                                    |     |        | add_ln54_14    | add       | fabric                   | 0       |
+|    sum_17_fu_1622_p2                                         |     |        | sum_17         | add       | fabric                   | 0       |
+|    icmp_ln53_9_fu_1628_p2                                    |     |        | icmp_ln53_9    | setgt     | auto                     | 0       |
+|    sub_ln53_18_fu_1633_p2                                    |     |        | sub_ln53_18    | sub       | fabric                   | 0       |
+|    sub_ln53_19_fu_1638_p2                                    |     |        | sub_ln53_19    | sub       | fabric                   | 0       |
+|    diff_9_fu_1643_p3                                         |     |        | diff_9         | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U28                                  | 1   |        | mul_ln54_9     | mul       | auto                     | 0       |
+|    add_ln54_16_fu_1673_p2                                    |     |        | add_ln54_16    | add       | fabric                   | 0       |
+|    sum_19_fu_1768_p2                                         |     |        | sum_19         | add       | fabric                   | 0       |
+|    icmp_ln53_10_fu_1697_p2                                   |     |        | icmp_ln53_10   | setgt     | auto                     | 0       |
+|    sub_ln53_20_fu_1702_p2                                    |     |        | sub_ln53_20    | sub       | fabric                   | 0       |
+|    sub_ln53_21_fu_1707_p2                                    |     |        | sub_ln53_21    | sub       | fabric                   | 0       |
+|    diff_10_fu_1712_p3                                        |     |        | diff_10        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U29                                  | 1   |        | mul_ln54_10    | mul       | auto                     | 0       |
+|    add_ln54_18_fu_1781_p2                                    |     |        | add_ln54_18    | add       | fabric                   | 0       |
+|    sum_21_fu_1799_p2                                         |     |        | sum_21         | add       | fabric                   | 0       |
+|    icmp_ln53_11_fu_1742_p2                                   |     |        | icmp_ln53_11   | setgt     | auto                     | 0       |
+|    sub_ln53_22_fu_1747_p2                                    |     |        | sub_ln53_22    | sub       | fabric                   | 0       |
+|    sub_ln53_23_fu_1752_p2                                    |     |        | sub_ln53_23    | sub       | fabric                   | 0       |
+|    diff_11_fu_1757_p3                                        |     |        | diff_11        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U30                                  | 1   |        | mul_ln54_11    | mul       | auto                     | 0       |
+|    add_ln54_20_fu_1826_p2                                    |     |        | add_ln54_20    | add       | fabric                   | 0       |
+|    sum_23_fu_1854_p2                                         |     |        | sum_23         | add       | fabric                   | 0       |
+|    icmp_ln53_12_fu_1860_p2                                   |     |        | icmp_ln53_12   | setgt     | auto                     | 0       |
+|    sub_ln53_24_fu_1865_p2                                    |     |        | sub_ln53_24    | sub       | fabric                   | 0       |
+|    sub_ln53_25_fu_1870_p2                                    |     |        | sub_ln53_25    | sub       | fabric                   | 0       |
+|    diff_12_fu_1875_p3                                        |     |        | diff_12        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U31                                  | 1   |        | mul_ln54_12    | mul       | auto                     | 0       |
+|    add_ln54_22_fu_1905_p2                                    |     |        | add_ln54_22    | add       | fabric                   | 0       |
+|    sum_25_fu_1933_p2                                         |     |        | sum_25         | add       | fabric                   | 0       |
+|    icmp_ln53_13_fu_1939_p2                                   |     |        | icmp_ln53_13   | setgt     | auto                     | 0       |
+|    sub_ln53_26_fu_1944_p2                                    |     |        | sub_ln53_26    | sub       | fabric                   | 0       |
+|    sub_ln53_27_fu_1949_p2                                    |     |        | sub_ln53_27    | sub       | fabric                   | 0       |
+|    diff_13_fu_1954_p3                                        |     |        | diff_13        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U32                                  | 1   |        | mul_ln54_13    | mul       | auto                     | 0       |
+|    add_ln54_24_fu_1984_p2                                    |     |        | add_ln54_24    | add       | fabric                   | 0       |
+|    sum_27_fu_2079_p2                                         |     |        | sum_27         | add       | fabric                   | 0       |
+|    icmp_ln53_14_fu_2008_p2                                   |     |        | icmp_ln53_14   | setgt     | auto                     | 0       |
+|    sub_ln53_28_fu_2013_p2                                    |     |        | sub_ln53_28    | sub       | fabric                   | 0       |
+|    sub_ln53_29_fu_2018_p2                                    |     |        | sub_ln53_29    | sub       | fabric                   | 0       |
+|    diff_14_fu_2023_p3                                        |     |        | diff_14        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U33                                  | 1   |        | mul_ln54_14    | mul       | auto                     | 0       |
+|    add_ln54_26_fu_2092_p2                                    |     |        | add_ln54_26    | add       | fabric                   | 0       |
+|    sum_29_fu_2110_p2                                         |     |        | sum_29         | add       | fabric                   | 0       |
+|    icmp_ln53_15_fu_2053_p2                                   |     |        | icmp_ln53_15   | setgt     | auto                     | 0       |
+|    sub_ln53_30_fu_2058_p2                                    |     |        | sub_ln53_30    | sub       | fabric                   | 0       |
+|    sub_ln53_31_fu_2063_p2                                    |     |        | sub_ln53_31    | sub       | fabric                   | 0       |
+|    diff_15_fu_2068_p3                                        |     |        | diff_15        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U34                                  | 1   |        | mul_ln54_15    | mul       | auto                     | 0       |
+|    add_ln54_28_fu_2137_p2                                    |     |        | add_ln54_28    | add       | fabric                   | 0       |
+|    sum_31_fu_2165_p2                                         |     |        | sum_31         | add       | fabric                   | 0       |
+|    icmp_ln53_16_fu_2171_p2                                   |     |        | icmp_ln53_16   | setgt     | auto                     | 0       |
+|    sub_ln53_32_fu_2176_p2                                    |     |        | sub_ln53_32    | sub       | fabric                   | 0       |
+|    sub_ln53_33_fu_2181_p2                                    |     |        | sub_ln53_33    | sub       | fabric                   | 0       |
+|    diff_16_fu_2186_p3                                        |     |        | diff_16        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U35                                  | 1   |        | mul_ln54_16    | mul       | auto                     | 0       |
+|    add_ln54_30_fu_2216_p2                                    |     |        | add_ln54_30    | add       | fabric                   | 0       |
+|    sum_33_fu_2244_p2                                         |     |        | sum_33         | add       | fabric                   | 0       |
+|    icmp_ln53_17_fu_2250_p2                                   |     |        | icmp_ln53_17   | setgt     | auto                     | 0       |
+|    sub_ln53_34_fu_2255_p2                                    |     |        | sub_ln53_34    | sub       | fabric                   | 0       |
+|    sub_ln53_35_fu_2260_p2                                    |     |        | sub_ln53_35    | sub       | fabric                   | 0       |
+|    diff_17_fu_2265_p3                                        |     |        | diff_17        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U36                                  | 1   |        | mul_ln54_17    | mul       | auto                     | 0       |
+|    add_ln54_32_fu_2295_p2                                    |     |        | add_ln54_32    | add       | fabric                   | 0       |
+|    sum_35_fu_2390_p2                                         |     |        | sum_35         | add       | fabric                   | 0       |
+|    icmp_ln53_18_fu_2319_p2                                   |     |        | icmp_ln53_18   | setgt     | auto                     | 0       |
+|    sub_ln53_36_fu_2324_p2                                    |     |        | sub_ln53_36    | sub       | fabric                   | 0       |
+|    sub_ln53_37_fu_2329_p2                                    |     |        | sub_ln53_37    | sub       | fabric                   | 0       |
+|    diff_18_fu_2334_p3                                        |     |        | diff_18        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U37                                  | 1   |        | mul_ln54_18    | mul       | auto                     | 0       |
+|    add_ln54_34_fu_2403_p2                                    |     |        | add_ln54_34    | add       | fabric                   | 0       |
+|    sum_37_fu_2421_p2                                         |     |        | sum_37         | add       | fabric                   | 0       |
+|    icmp_ln53_19_fu_2364_p2                                   |     |        | icmp_ln53_19   | setgt     | auto                     | 0       |
+|    sub_ln53_38_fu_2369_p2                                    |     |        | sub_ln53_38    | sub       | fabric                   | 0       |
+|    sub_ln53_39_fu_2374_p2                                    |     |        | sub_ln53_39    | sub       | fabric                   | 0       |
+|    diff_19_fu_2379_p3                                        |     |        | diff_19        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U38                                  | 1   |        | mul_ln54_19    | mul       | auto                     | 0       |
+|    add_ln54_36_fu_2448_p2                                    |     |        | add_ln54_36    | add       | fabric                   | 0       |
+|    sum_39_fu_2476_p2                                         |     |        | sum_39         | add       | fabric                   | 0       |
+|    icmp_ln53_20_fu_2482_p2                                   |     |        | icmp_ln53_20   | setgt     | auto                     | 0       |
+|    sub_ln53_40_fu_2487_p2                                    |     |        | sub_ln53_40    | sub       | fabric                   | 0       |
+|    sub_ln53_41_fu_2492_p2                                    |     |        | sub_ln53_41    | sub       | fabric                   | 0       |
+|    diff_20_fu_2497_p3                                        |     |        | diff_20        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U39                                  | 1   |        | mul_ln54_20    | mul       | auto                     | 0       |
+|    add_ln54_38_fu_2527_p2                                    |     |        | add_ln54_38    | add       | fabric                   | 0       |
+|    sum_41_fu_2555_p2                                         |     |        | sum_41         | add       | fabric                   | 0       |
+|    icmp_ln53_21_fu_2561_p2                                   |     |        | icmp_ln53_21   | setgt     | auto                     | 0       |
+|    sub_ln53_42_fu_2566_p2                                    |     |        | sub_ln53_42    | sub       | fabric                   | 0       |
+|    sub_ln53_43_fu_2571_p2                                    |     |        | sub_ln53_43    | sub       | fabric                   | 0       |
+|    diff_21_fu_2576_p3                                        |     |        | diff_21        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U40                                  | 1   |        | mul_ln54_21    | mul       | auto                     | 0       |
+|    add_ln54_40_fu_2606_p2                                    |     |        | add_ln54_40    | add       | fabric                   | 0       |
+|    sum_43_fu_2701_p2                                         |     |        | sum_43         | add       | fabric                   | 0       |
+|    icmp_ln53_22_fu_2630_p2                                   |     |        | icmp_ln53_22   | setgt     | auto                     | 0       |
+|    sub_ln53_44_fu_2635_p2                                    |     |        | sub_ln53_44    | sub       | fabric                   | 0       |
+|    sub_ln53_45_fu_2640_p2                                    |     |        | sub_ln53_45    | sub       | fabric                   | 0       |
+|    diff_22_fu_2645_p3                                        |     |        | diff_22        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U41                                  | 1   |        | mul_ln54_22    | mul       | auto                     | 0       |
+|    add_ln54_42_fu_2714_p2                                    |     |        | add_ln54_42    | add       | fabric                   | 0       |
+|    sum_45_fu_2732_p2                                         |     |        | sum_45         | add       | fabric                   | 0       |
+|    icmp_ln53_23_fu_2675_p2                                   |     |        | icmp_ln53_23   | setgt     | auto                     | 0       |
+|    sub_ln53_46_fu_2680_p2                                    |     |        | sub_ln53_46    | sub       | fabric                   | 0       |
+|    sub_ln53_47_fu_2685_p2                                    |     |        | sub_ln53_47    | sub       | fabric                   | 0       |
+|    diff_23_fu_2690_p3                                        |     |        | diff_23        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U42                                  | 1   |        | mul_ln54_23    | mul       | auto                     | 0       |
+|    add_ln54_44_fu_2759_p2                                    |     |        | add_ln54_44    | add       | fabric                   | 0       |
+|    sum_47_fu_2787_p2                                         |     |        | sum_47         | add       | fabric                   | 0       |
+|    icmp_ln53_24_fu_2793_p2                                   |     |        | icmp_ln53_24   | setgt     | auto                     | 0       |
+|    sub_ln53_48_fu_2798_p2                                    |     |        | sub_ln53_48    | sub       | fabric                   | 0       |
+|    sub_ln53_49_fu_2803_p2                                    |     |        | sub_ln53_49    | sub       | fabric                   | 0       |
+|    diff_24_fu_2808_p3                                        |     |        | diff_24        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U43                                  | 1   |        | mul_ln54_24    | mul       | auto                     | 0       |
+|    add_ln54_46_fu_2838_p2                                    |     |        | add_ln54_46    | add       | fabric                   | 0       |
+|    sum_49_fu_2866_p2                                         |     |        | sum_49         | add       | fabric                   | 0       |
+|    icmp_ln53_25_fu_2872_p2                                   |     |        | icmp_ln53_25   | setgt     | auto                     | 0       |
+|    sub_ln53_50_fu_2877_p2                                    |     |        | sub_ln53_50    | sub       | fabric                   | 0       |
+|    sub_ln53_51_fu_2882_p2                                    |     |        | sub_ln53_51    | sub       | fabric                   | 0       |
+|    diff_25_fu_2887_p3                                        |     |        | diff_25        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U44                                  | 1   |        | mul_ln54_25    | mul       | auto                     | 0       |
+|    add_ln54_48_fu_2917_p2                                    |     |        | add_ln54_48    | add       | fabric                   | 0       |
+|    sum_51_fu_3012_p2                                         |     |        | sum_51         | add       | fabric                   | 0       |
+|    icmp_ln53_26_fu_2941_p2                                   |     |        | icmp_ln53_26   | setgt     | auto                     | 0       |
+|    sub_ln53_52_fu_2946_p2                                    |     |        | sub_ln53_52    | sub       | fabric                   | 0       |
+|    sub_ln53_53_fu_2951_p2                                    |     |        | sub_ln53_53    | sub       | fabric                   | 0       |
+|    diff_26_fu_2956_p3                                        |     |        | diff_26        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U45                                  | 1   |        | mul_ln54_26    | mul       | auto                     | 0       |
+|    add_ln54_50_fu_3025_p2                                    |     |        | add_ln54_50    | add       | fabric                   | 0       |
+|    sum_53_fu_3043_p2                                         |     |        | sum_53         | add       | fabric                   | 0       |
+|    icmp_ln53_27_fu_2986_p2                                   |     |        | icmp_ln53_27   | setgt     | auto                     | 0       |
+|    sub_ln53_54_fu_2991_p2                                    |     |        | sub_ln53_54    | sub       | fabric                   | 0       |
+|    sub_ln53_55_fu_2996_p2                                    |     |        | sub_ln53_55    | sub       | fabric                   | 0       |
+|    diff_27_fu_3001_p3                                        |     |        | diff_27        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U46                                  | 1   |        | mul_ln54_27    | mul       | auto                     | 0       |
+|    add_ln54_52_fu_3070_p2                                    |     |        | add_ln54_52    | add       | fabric                   | 0       |
+|    sum_55_fu_3098_p2                                         |     |        | sum_55         | add       | fabric                   | 0       |
+|    icmp_ln53_28_fu_3104_p2                                   |     |        | icmp_ln53_28   | setgt     | auto                     | 0       |
+|    sub_ln53_56_fu_3109_p2                                    |     |        | sub_ln53_56    | sub       | fabric                   | 0       |
+|    sub_ln53_57_fu_3114_p2                                    |     |        | sub_ln53_57    | sub       | fabric                   | 0       |
+|    diff_28_fu_3119_p3                                        |     |        | diff_28        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U47                                  | 1   |        | mul_ln54_28    | mul       | auto                     | 0       |
+|    add_ln54_54_fu_3149_p2                                    |     |        | add_ln54_54    | add       | fabric                   | 0       |
+|    sum_57_fu_3177_p2                                         |     |        | sum_57         | add       | fabric                   | 0       |
+|    icmp_ln53_29_fu_3183_p2                                   |     |        | icmp_ln53_29   | setgt     | auto                     | 0       |
+|    sub_ln53_58_fu_3188_p2                                    |     |        | sub_ln53_58    | sub       | fabric                   | 0       |
+|    sub_ln53_59_fu_3193_p2                                    |     |        | sub_ln53_59    | sub       | fabric                   | 0       |
+|    diff_29_fu_3198_p3                                        |     |        | diff_29        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U48                                  | 1   |        | mul_ln54_29    | mul       | auto                     | 0       |
+|    add_ln54_56_fu_3228_p2                                    |     |        | add_ln54_56    | add       | fabric                   | 0       |
+|    sum_59_fu_3323_p2                                         |     |        | sum_59         | add       | fabric                   | 0       |
+|    icmp_ln53_30_fu_3252_p2                                   |     |        | icmp_ln53_30   | setgt     | auto                     | 0       |
+|    sub_ln53_60_fu_3257_p2                                    |     |        | sub_ln53_60    | sub       | fabric                   | 0       |
+|    sub_ln53_61_fu_3262_p2                                    |     |        | sub_ln53_61    | sub       | fabric                   | 0       |
+|    diff_30_fu_3267_p3                                        |     |        | diff_30        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U49                                  | 1   |        | mul_ln54_30    | mul       | auto                     | 0       |
+|    add_ln54_58_fu_3336_p2                                    |     |        | add_ln54_58    | add       | fabric                   | 0       |
+|    sum_61_fu_3354_p2                                         |     |        | sum_61         | add       | fabric                   | 0       |
+|    icmp_ln53_31_fu_3297_p2                                   |     |        | icmp_ln53_31   | setgt     | auto                     | 0       |
+|    sub_ln53_62_fu_3302_p2                                    |     |        | sub_ln53_62    | sub       | fabric                   | 0       |
+|    sub_ln53_63_fu_3307_p2                                    |     |        | sub_ln53_63    | sub       | fabric                   | 0       |
+|    diff_31_fu_3312_p3                                        |     |        | diff_31        | select    | auto_sel                 | 0       |
+|    mul_12ns_12ns_24_1_1_U50                                  | 1   |        | mul_ln54_31    | mul       | auto                     | 0       |
+|    add_ln54_60_fu_3381_p2                                    |     |        | add_ln54_60    | add       | fabric                   | 0       |
+|    add_ln54_61_fu_3409_p2                                    |     |        | add_ln54_61    | add       | fabric                   | 0       |
+|    icmp_ln56_fu_3415_p2                                      |     |        | icmp_ln56      | seteq     | auto                     | 0       |
+|    ctlz_12_12_1_1_U51                                        |     |        | tmp_s          | ctlz      | auto                     | 0       |
+|    add_ln56_fu_3437_p2                                       |     |        | add_ln56       | add       | fabric                   | 0       |
+|    shl_ln56_fu_3447_p2                                       |     |        | shl_ln56       | shl       | auto_pipe                | 0       |
+|    select_ln56_fu_3475_p3                                    |     |        | select_ln56    | select    | auto_sel                 | 0       |
+|    sub_ln56_fu_3483_p2                                       |     |        | sub_ln56       | sub       | fabric                   | 0       |
+|    add_ln56_1_fu_3493_p2                                     |     |        | add_ln56_1     | add       | fabric                   | 0       |
+|    grp_fu_882_p1                                             |     |        | p_x_assign     | select    | auto_sel                 | 0       |
+|    fsqrt_32ns_32ns_32_8_no_dsp_1_U18                         |     |        | tmp_11         | fsqrt     | fabric                   | 7       |
+|  + calcDistancesHW_Pipeline_WRITE_DISTS                      | 0   |        |                |           |                          |         |
+|    add_ln60_fu_176_p2                                        |     |        | add_ln60       | add       | fabric                   | 0       |
++--------------------------------------------------------------+-----+--------+----------------+-----------+--------------------------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
++--------------------+--------------+-----------+------+------+--------+--------+----------------+------+---------+------------------+
+| Name               | Usage        | Type      | BRAM | URAM | CE_REG | Pragma | Variable       | Impl | Latency | Bitwidth, Depth, |
+|                    |              |           |      |      |        |        |                |      |         | Banks            |
++--------------------+--------------+-----------+------+------+--------+--------+----------------+------+---------+------------------+
+| + calcDistancesHW  |              |           | 44   | 0    |        |        |                |      |         |                  |
+|   control_s_axi_U  | interface    | s_axilite |      |      |        |        |                |      |         |                  |
+|   gmem_m_axi_U     | interface    | m_axi     | 8    |      |        |        |                |      |         |                  |
+|   data_hw_tmp_U    | ram_1p array |           | 1    |      | N      |        | data_hw_tmp    | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_1_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_1  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_2_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_2  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_3_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_3  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_4_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_4  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_5_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_5  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_6_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_6  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_7_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_7  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_8_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_8  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_9_U  | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_9  | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_10_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_10 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_11_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_11 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_12_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_12 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_13_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_13 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_14_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_14 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_15_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_15 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_16_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_16 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_17_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_17 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_18_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_18 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_19_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_19 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_20_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_20 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_21_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_21 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_22_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_22 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_23_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_23 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_24_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_24 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_25_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_25 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_26_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_26 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_27_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_27 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_28_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_28 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_29_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_29 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_30_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_30 | auto | 1       | 12, 1024, 1      |
+|   data_hw_tmp_31_U | ram_1p array |           | 1    |      | N      |        | data_hw_tmp_31 | auto | 1       | 12, 1024, 1      |
+|   dists_hw_tmp_U   | ram_1p array |           | 1    |      | N      |        | dists_hw_tmp   | auto | 1       | 32, 256, 1       |
+|   dists_hw_tmp_1_U | ram_1p array |           | 1    |      | N      |        | dists_hw_tmp_1 | auto | 1       | 32, 256, 1       |
+|   dists_hw_tmp_2_U | ram_1p array |           | 1    |      | N      |        | dists_hw_tmp_2 | auto | 1       | 32, 256, 1       |
+|   dists_hw_tmp_3_U | ram_1p array |           | 1    |      | N      |        | dists_hw_tmp_3 | auto | 1       | 32, 256, 1       |
++--------------------+--------------+-----------+------+------+--------+--------+----------------+------+---------+------------------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Inferred Pragmas
++----------------+----------------------------+----------------------------------------------------------------------------------------+-------------------------------+
+| Type           | Options                    | Location                                                                               | Inferred From                 |
++----------------+----------------------------+----------------------------------------------------------------------------------------+-------------------------------+
+| LOOP_FLATTEN   |                            | loop LOAD_DATA_USERS (src/calcDist.cpp:31:3) in calcdistanceshw (src/calcDist.cpp:31)  | pipeline src/calcDist.cpp:32  |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop WRITE_DISTS (src/calcDist.cpp:60:2) in calcdistanceshw (src/calcDist.cpp:60)      | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop COMPUTE_USERS (src/calcDist.cpp:51:3) in calcdistanceshw (src/calcDist.cpp:51)    | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop COMPUTE_DISTS (src/calcDist.cpp:46:2) in calcdistanceshw (src/calcDist.cpp:46)    | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop LOAD_MOVIE_TMP (src/calcDist.cpp:39:2) in calcdistanceshw (src/calcDist.cpp:39)   | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop LOAD_DATA_USERS (src/calcDist.cpp:31:3) in calcdistanceshw (src/calcDist.cpp:31)  | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop LOAD_DATA_HW_TMP (src/calcDist.cpp:29:2) in calcdistanceshw (src/calcDist.cpp:29) | loop tripcount auto inferring |
++----------------+----------------------------+----------------------------------------------------------------------------------------+-------------------------------+
+
+* Implemented Pragmas
++-----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------+
+| Type            | Options                                                                                                                                                                                                                                                                | Location                                 |
++-----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------+
+| INTERFACE       | port=gmem mode=m_axi dir=inout bundle=gmem depth=8192 latency=0 offset=slave bus_width=128 align_width=128 channel_id=0 channel_base_id=0 channel_max_id=0 ports=1 num_read_outstanding=16 num_write_outstanding=16 max_read_burst_length=16 max_write_burst_length=16 | in calcdistanceshw (src/calcDist.cpp:14) |
+| INTERFACE       | port=return mode=s_axilite bundle=control offsets=0x10:0x10                                                                                                                                                                                                            | in calcdistanceshw (src/calcDist.cpp:16) |
+| ARRAY_PARTITION | dim=2 type=complete variable=data_hw_tmp                                                                                                                                                                                                                               | in calcdistanceshw (src/calcDist.cpp:22) |
+| ARRAY_PARTITION | dim=1 type=complete variable=movie_tmp                                                                                                                                                                                                                                 | in calcdistanceshw (src/calcDist.cpp:23) |
+| ARRAY_PARTITION | dim=1 type=cyclic factor=4 variable=dists_hw_tmp                                                                                                                                                                                                                       | in calcdistanceshw (src/calcDist.cpp:24) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (src/calcDist.cpp:32) |
+| UNROLL          | factor=4                                                                                                                                                                                                                                                               | in calcdistanceshw (src/calcDist.cpp:33) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (src/calcDist.cpp:40) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (src/calcDist.cpp:47) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (src/calcDist.cpp:61) |
+| UNROLL          | factor=4                                                                                                                                                                                                                                                               | in calcdistanceshw (src/calcDist.cpp:62) |
++-----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------+
+
+

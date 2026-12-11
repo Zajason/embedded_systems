@@ -1,0 +1,213 @@
+
+
+================================================================
+== Synthesis Summary Report of 'calcDistancesHW'
+================================================================
++ General Information: 
+    * Date:           Fri Dec 11 08:04:31 2026
+    * Version:        2026.2 (Build 6713330 on Nov  6 2026)
+    * Project:        comp
+    * Solution:       hls (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xczu3eg-sfvc784-2-e
+    
+
+* Performance & Resource Estimates: 
++--------------------------------------------------------------+--------+---------------+----------+---------+-------+----------+---------+-----------+--------+----------+--------+------------+-----------+-----+
+|                            Modules                           |  Issue |               | Iteration|         |  Trip |          |       Latency       |        |          |        |            |           |     |
+|                            & Loops                           |  Type  | Violation Type|  Latency | Interval| Count | Pipelined| (cycles)|    (ns)   |  Slack |   BRAM   |   DSP  |     FF     |    LUT    | URAM|
++--------------------------------------------------------------+--------+---------------+----------+---------+-------+----------+---------+-----------+--------+----------+--------+------------+-----------+-----+
+|+ calcDistancesHW                                             |  Timing|              -|         -|    66640|      -|        no|    66639|  1.745e+06|  -18.88|  69 (15%)|  7 (1%)|   2803 (1%)|  3598 (5%)|    -|
+| + calcDistancesHW_Pipeline_LOAD_DATA_HW_TMP_LOAD_DATA_USERS  |       -|              -|         -|    32772|      -|       yes|    32771|  8.580e+05|    0.00|         -|       -|   280 (~0%)|  325 (~0%)|    -|
+|  o LOAD_DATA_HW_TMP_LOAD_DATA_USERS                          |       -|              -|         3|        1|  32768|       yes|    32769|  8.580e+05|    7.30|         -|       -|           -|          -|    -|
+| + calcDistancesHW_Pipeline_LOAD_MOVIE_TMP                    |       -|              -|         -|       35|      -|       yes|       34|    890.188|    4.83|         -|       -|    15 (~0%)|   65 (~0%)|    -|
+|  o LOAD_MOVIE_TMP                                            |       -|              -|         2|        1|     32|       yes|       32|    837.824|    7.30|         -|       -|           -|          -|    -|
+| + calcDistancesHW_Pipeline_COMPUTE_DISTS_COMPUTE_USERS       |  Timing|              -|         -|    32786|      -|       yes|    32785|  8.584e+05|  -18.88|         -|  7 (1%)|  1168 (~0%)|  1396 (1%)|    -|
+|  o COMPUTE_DISTS_COMPUTE_USERS                               |       -|              -|        17|        1|  32768|       yes|    32783|  8.583e+05|    7.30|         -|       -|           -|          -|    -|
+| + calcDistancesHW_Pipeline_WRITE_DISTS                       |       -|              -|         -|     1028|      -|       yes|     1027|  2.689e+04|    0.00|         -|       -|   146 (~0%)|  199 (~0%)|    -|
+|  o WRITE_DISTS                                               |       -|              -|         3|        1|   1024|       yes|     1025|  2.684e+04|    7.30|         -|       -|           -|          -|    -|
++--------------------------------------------------------------+--------+---------------+----------+---------+-------+----------+---------+-----------+--------+----------+--------+------------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* M_AXI
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| Interface  | Read/Write | Data Width | Address Width | Latency | Offset | Offset Interfaces | Register | Max Widen | Max Read     | Max Write    | Num Read    | Num Write   | Resource Estimate |
+|            |            | (SW->HW)   |               |         |        |                   |          | Bitwidth  | Burst Length | Burst Length | Outstanding | Outstanding |                   |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| m_axi_gmem | READ_WRITE | 32 -> 128  | 64            | 0       | slave  | s_axi_control     | 0        | 128       | 16           | 16           | 16          | 16          | BRAM=8            |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+
+* S_AXILITE Interfaces
++---------------+------------+---------------+--------+----------+----------------+
+| Interface     | Data Width | Address Width | Offset | Register | Data Interface |
++---------------+------------+---------------+--------+----------+----------------+
+| s_axi_control | 32         | 6             | 16     | 0        | m_axi_gmem     |
++---------------+------------+---------------+--------+----------+----------------+
+
+* S_AXILITE Registers
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| Interface     | Register   | Offset | Width | Access | Description                      | Bit Fields                                                           |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| s_axi_control | CTRL       | 0x00   | 32    | RW     | Control signals                  | 0=AP_START 1=AP_DONE 2=AP_IDLE 3=AP_READY 7=AUTO_RESTART 9=INTERRUPT |
+| s_axi_control | GIER       | 0x04   | 32    | RW     | Global Interrupt Enable Register | 0=Enable                                                             |
+| s_axi_control | IP_IER     | 0x08   | 32    | RW     | IP Interrupt Enable Register     | 0=CHAN0_INT_EN 1=CHAN1_INT_EN                                        |
+| s_axi_control | IP_ISR     | 0x0c   | 32    | RW     | IP Interrupt Status Register     | 0=CHAN0_INT_ST 1=CHAN1_INT_ST                                        |
+| s_axi_control | data_hw_1  | 0x10   | 32    | W      | Data signal of data_hw           |                                                                      |
+| s_axi_control | data_hw_2  | 0x14   | 32    | W      | Data signal of data_hw           |                                                                      |
+| s_axi_control | dists_hw_1 | 0x1c   | 32    | W      | Data signal of dists_hw          |                                                                      |
+| s_axi_control | dists_hw_2 | 0x20   | 32    | W      | Data signal of dists_hw          |                                                                      |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------+
+| Interface | Type       | Ports     |
++-----------+------------+-----------+
+| ap_clk    | clock      | ap_clk    |
+| ap_rst_n  | reset      | ap_rst_n  |
+| interrupt | interrupt  | interrupt |
+| ap_ctrl   | ap_ctrl_hs |           |
++-----------+------------+-----------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+----------+
+| Argument | Direction | Datatype |
++----------+-----------+----------+
+| data_hw  | inout     | float*   |
+| dists_hw | inout     | float*   |
++----------+-----------+----------+
+
+* SW-to-HW Mapping
++----------+---------------+-----------+----------+--------------------------------------+
+| Argument | HW Interface  | HW Type   | HW Usage | HW Info                              |
++----------+---------------+-----------+----------+--------------------------------------+
+| data_hw  | m_axi_gmem    | interface |          | channel=0                            |
+| data_hw  | s_axi_control | register  | offset   | name=data_hw_1 offset=0x10 range=32  |
+| data_hw  | s_axi_control | register  | offset   | name=data_hw_2 offset=0x14 range=32  |
+| dists_hw | m_axi_gmem    | interface |          | channel=0                            |
+| dists_hw | s_axi_control | register  | offset   | name=dists_hw_1 offset=0x1c range=32 |
+| dists_hw | s_axi_control | register  | offset   | name=dists_hw_2 offset=0x20 range=32 |
++----------+---------------+-----------+----------+--------------------------------------+
+
+
+================================================================
+== M_AXI Burst Information
+================================================================
+ Note: All burst requests might be further partitioned into multiple requests during RTL generation based on max_read_burst_length or max_write_burst_length settings.
+
+* Inferred Burst Summary
++--------------+-----------+--------+-------+
+| HW Interface | Direction | Length | Width |
++--------------+-----------+--------+-------+
+| m_axi_gmem   | read      | 8192   | 128   |
+| m_axi_gmem   | write     | 256    | 128   |
++--------------+-----------+--------+-------+
+
+* All M_AXI Variable Accesses
++--------------+----------+---------------------------------------------------------------------------------+-----------+--------------+--------+------------------+--------------------------------------------------------------------------------+
+| HW Interface | Variable | Access Location                                                                 | Direction | Burst Status | Length | Loop             | Loop Location                                                                  |
++--------------+----------+---------------------------------------------------------------------------------+-----------+--------------+--------+------------------+--------------------------------------------------------------------------------+
+| m_axi_gmem   | data_hw  | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:25:24 | read      | Widened      | 8192   | LOAD_DATA_USERS  | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:24:3 |
+| m_axi_gmem   | data_hw  | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:25:24 | read      | Inferred     | 32768  | LOAD_DATA_HW_TMP | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:22:2 |
+| m_axi_gmem   | dists_hw | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:47:15 | write     | Widened      | 256    | WRITE_DISTS      | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:46:2 |
+| m_axi_gmem   | dists_hw | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:47:15 | write     | Inferred     | 1024   | WRITE_DISTS      | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:46:2 |
++--------------+----------+---------------------------------------------------------------------------------+-----------+--------------+--------+------------------+--------------------------------------------------------------------------------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++--------------------------------------------------------------+-----+--------+---------------+--------+----------+---------+
+| Name                                                         | DSP | Pragma | Variable      | Op     | Impl     | Latency |
++--------------------------------------------------------------+-----+--------+---------------+--------+----------+---------+
+| + calcDistancesHW                                            | 7   |        |               |        |          |         |
+|  + calcDistancesHW_Pipeline_LOAD_DATA_HW_TMP_LOAD_DATA_USERS | 0   |        |               |        |          |         |
+|    icmp_ln22_fu_150_p2                                       |     |        | icmp_ln22     | seteq  | auto     | 0       |
+|    add_ln22_1_fu_156_p2                                      |     |        | add_ln22_1    | add    | fabric   | 0       |
+|    icmp_ln24_fu_165_p2                                       |     |        | icmp_ln24     | seteq  | auto     | 0       |
+|    select_ln22_fu_171_p3                                     |     |        | select_ln22   | select | auto_sel | 0       |
+|    select_ln22_1_fu_217_p3                                   |     |        | select_ln22_1 | select | auto_sel | 0       |
+|    empty_21_fu_224_p3                                        |     |        | empty_21      | select | auto_sel | 0       |
+|    add_ln22_fu_231_p2                                        |     |        | add_ln22      | add    | fabric   | 0       |
+|    add_ln25_fu_257_p2                                        |     |        | add_ln25      | add    | fabric   | 0       |
+|    icmp_ln25_fu_183_p2                                       |     |        | icmp_ln25     | seteq  | auto     | 0       |
+|    add_ln24_fu_189_p2                                        |     |        | add_ln24      | add    | fabric   | 0       |
+|  + calcDistancesHW_Pipeline_LOAD_MOVIE_TMP                   | 0   |        |               |        |          |         |
+|    icmp_ln30_fu_69_p2                                        |     |        | icmp_ln30     | seteq  | auto     | 0       |
+|    add_ln30_fu_75_p2                                         |     |        | add_ln30      | add    | fabric   | 0       |
+|  + calcDistancesHW_Pipeline_COMPUTE_DISTS_COMPUTE_USERS      | 7   |        |               |        |          |         |
+|    icmp_ln35_fu_149_p2                                       |     |        | icmp_ln35     | seteq  | auto     | 0       |
+|    add_ln35_1_fu_155_p2                                      |     |        | add_ln35_1    | add    | fabric   | 0       |
+|    icmp_ln38_fu_167_p2                                       |     |        | icmp_ln38     | seteq  | auto     | 0       |
+|    select_ln35_fu_173_p3                                     |     |        | select_ln35   | select | auto_sel | 0       |
+|    grp_fu_110_p0                                             |     |        | select_ln35_1 | select | auto_sel | 0       |
+|    empty_fu_181_p3                                           |     |        | empty         | select | auto_sel | 0       |
+|    add_ln35_fu_189_p2                                        |     |        | add_ln35      | add    | fabric   | 0       |
+|    add_ln39_fu_221_p2                                        |     |        | add_ln39      | add    | fabric   | 0       |
+|    fsub_32ns_32ns_32_4_full_dsp_1_U1                         | 2   |        | diff          | fsub   | fulldsp  | 3       |
+|    fmul_32ns_32ns_32_3_max_dsp_1_U3                          | 3   |        | mul           | fmul   | maxdsp   | 2       |
+|    fadd_32ns_32ns_32_2_full_dsp_1_U2                         | 2   |        | sum_1         | fadd   | fulldsp  | 1       |
+|    add_ln38_fu_232_p2                                        |     |        | add_ln38      | add    | fabric   | 0       |
+|    icmp_ln38_1_fu_238_p2                                     |     |        | icmp_ln38_1   | seteq  | auto     | 0       |
+|    fsqrt_32ns_32ns_32_8_no_dsp_1_U4                          |     |        | tmp           | fsqrt  | fabric   | 7       |
+|  + calcDistancesHW_Pipeline_WRITE_DISTS                      | 0   |        |               |        |          |         |
+|    icmp_ln46_fu_118_p2                                       |     |        | icmp_ln46     | seteq  | auto     | 0       |
+|    add_ln46_fu_124_p2                                        |     |        | add_ln46      | add    | fabric   | 0       |
+|    icmp_ln47_fu_139_p2                                       |     |        | icmp_ln47     | seteq  | auto     | 0       |
+|    select_ln47_fu_192_p3                                     |     |        | select_ln47   | select | auto_sel | 0       |
++--------------------------------------------------------------+-----+--------+---------------+--------+----------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
++-------------------+--------------+-----------+------+------+--------+--------+--------------+------+---------+------------------+
+| Name              | Usage        | Type      | BRAM | URAM | CE_REG | Pragma | Variable     | Impl | Latency | Bitwidth, Depth, |
+|                   |              |           |      |      |        |        |              |      |         | Banks            |
++-------------------+--------------+-----------+------+------+--------+--------+--------------+------+---------+------------------+
+| + calcDistancesHW |              |           | 69   | 0    |        |        |              |      |         |                  |
+|   control_s_axi_U | interface    | s_axilite |      |      |        |        |              |      |         |                  |
+|   gmem_m_axi_U    | interface    | m_axi     | 8    |      |        |        |              |      |         |                  |
+|   data_hw_tmp_U   | ram_1p array |           | 58   |      | N      |        | data_hw_tmp  | auto | 1       | 32, 32768, 1     |
+|   movie_tmp_U     | ram_1p array |           | 1    |      | N      |        | movie_tmp    | auto | 1       | 32, 32, 1        |
+|   dists_hw_tmp_U  | ram_1p array |           | 2    |      | N      |        | dists_hw_tmp | auto | 1       | 32, 1024, 1      |
++-------------------+--------------+-----------+------+------+--------+--------+--------------+------+---------+------------------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Inferred Pragmas
++----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
+| Type           | Options                    | Location                                                                                                                                                             | Inferred From                 |
++----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
+| LOOP_FLATTEN   |                            | loop LOAD_DATA_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:24:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:24)  | pipeline hls_config.cfg:17    |
+| LOOP_FLATTEN   |                            | loop COMPUTE_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:38:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:38)    | pipeline hls_config.cfg:19    |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop WRITE_DISTS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:46:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:46)      | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop COMPUTE_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:38:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:38)    | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop COMPUTE_DISTS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:35:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:35)    | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop LOAD_MOVIE_TMP (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:30:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:30)   | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop LOAD_DATA_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:24:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:24)  | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop LOAD_DATA_HW_TMP (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:22:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:22) | loop tripcount auto inferring |
++----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
+
+* Implemented Pragmas
++-----------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------+
+| Type      | Options                                                                                                                                                                                                                                                                | Location                                                      |
++-----------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------+
+| INTERFACE | port=gmem mode=m_axi dir=inout bundle=gmem depth=8192 latency=0 offset=slave bus_width=128 align_width=128 channel_id=0 channel_base_id=0 channel_max_id=0 ports=1 num_read_outstanding=16 num_write_outstanding=16 max_read_burst_length=16 max_write_burst_length=16 | in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:13) |
+| INTERFACE | port=return mode=s_axilite bundle=control offsets=0x10:0x10                                                                                                                                                                                                            | in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:15) |
+| PIPELINE  | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (hls_config.cfg:17)                        |
+| PIPELINE  | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (hls_config.cfg:18)                        |
+| PIPELINE  | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (hls_config.cfg:19)                        |
+| PIPELINE  | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (hls_config.cfg:20)                        |
++-----------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------+
+
+

@@ -1,0 +1,8 @@
+# d06 + read 4 floats (one 128-bit beat) per load iteration
+syn.directive.pipeline=calcDistancesHW/LOAD_DATA_USERS II=1
+syn.directive.unroll=calcDistancesHW/LOAD_DATA_USERS factor=4
+syn.directive.pipeline=calcDistancesHW/LOAD_MOVIE_TMP II=1
+syn.directive.pipeline=calcDistancesHW/COMPUTE_DISTS II=1
+syn.directive.pipeline=calcDistancesHW/WRITE_DISTS II=1
+syn.directive.array_partition=calcDistancesHW data_hw_tmp type=complete dim=2
+syn.directive.array_partition=calcDistancesHW movie_tmp type=complete dim=1

@@ -15,3 +15,14 @@ vitis_workspace/
 *.str
 Xilinx.lic
 *.lic
+
+# downloaded material, not ours
+aup-zu3-bsp-master/
+HLS_Lab_5_Material/
+
+# build outputs (regenerate with scripts/)
+build/
+*/build/
+*/csim.log
+*/syn.log
+*/pkg.log

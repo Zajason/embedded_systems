@@ -1,0 +1,324 @@
+
+
+================================================================
+== Synthesis Summary Report of 'calcDistancesHW'
+================================================================
++ General Information: 
+    * Date:           Fri Dec 11 08:04:29 2026
+    * Version:        2026.2 (Build 6713330 on Nov  6 2026)
+    * Project:        comp
+    * Solution:       hls (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xczu3eg-sfvc784-2-e
+    
+
+* Performance & Resource Estimates: 
++--------------------------------------------------------------+--------+---------------+----------+---------+-------+----------+---------+-----------+-------+----------+--------+-----------+-----------+-----+
+|                            Modules                           |  Issue |               | Iteration|         |  Trip |          |       Latency       |       |          |        |           |           |     |
+|                            & Loops                           |  Type  | Violation Type|  Latency | Interval| Count | Pipelined| (cycles)|    (ns)   | Slack |   BRAM   |   DSP  |     FF    |    LUT    | URAM|
++--------------------------------------------------------------+--------+---------------+----------+---------+-------+----------+---------+-----------+-------+----------+--------+-----------+-----------+-----+
+|+ calcDistancesHW                                             |  Timing|              -|         -|   183389|      -|        no|   183388|  1.834e+06|  -0.03|  74 (17%)|  5 (1%)|  4714 (3%)|  5554 (7%)|    -|
+| + calcDistancesHW_Pipeline_LOAD_DATA_HW_TMP_LOAD_DATA_USERS  |       -|              -|         -|    32772|      -|       yes|    32771|  3.277e+05|   0.00|         -|       -|  332 (~0%)|  303 (~0%)|    -|
+|  o LOAD_DATA_HW_TMP_LOAD_DATA_USERS                          |       -|              -|         3|        1|  32768|       yes|    32769|  3.277e+05|   7.30|         -|       -|          -|          -|    -|
+| + calcDistancesHW_Pipeline_WRITE_DISTS                       |       -|              -|         -|     1028|      -|       yes|     1027|  1.027e+04|   0.00|         -|       -|  146 (~0%)|  199 (~0%)|    -|
+|  o WRITE_DISTS                                               |       -|              -|         3|        1|   1024|       yes|     1025|  1.025e+04|   7.30|         -|       -|          -|          -|    -|
+| o LOAD_MOVIE_TMP                                             |       -|              -|         2|        -|     32|        no|       64|    640.000|   7.30|         -|       -|          -|          -|    -|
+| o COMPUTE_DISTS                                              |       -|              -|       146|        -|   1024|        no|   149504|  1.495e+06|   7.30|         -|       -|          -|          -|    -|
++--------------------------------------------------------------+--------+---------------+----------+---------+-------+----------+---------+-----------+-------+----------+--------+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* M_AXI
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| Interface  | Read/Write | Data Width | Address Width | Latency | Offset | Offset Interfaces | Register | Max Widen | Max Read     | Max Write    | Num Read    | Num Write   | Resource Estimate |
+|            |            | (SW->HW)   |               |         |        |                   |          | Bitwidth  | Burst Length | Burst Length | Outstanding | Outstanding |                   |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| m_axi_gmem | READ_WRITE | 32 -> 128  | 64            | 0       | slave  | s_axi_control     | 0        | 128       | 16           | 16           | 16          | 16          | BRAM=8            |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+
+* S_AXILITE Interfaces
++---------------+------------+---------------+--------+----------+----------------+
+| Interface     | Data Width | Address Width | Offset | Register | Data Interface |
++---------------+------------+---------------+--------+----------+----------------+
+| s_axi_control | 32         | 6             | 16     | 0        | m_axi_gmem     |
++---------------+------------+---------------+--------+----------+----------------+
+
+* S_AXILITE Registers
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| Interface     | Register   | Offset | Width | Access | Description                      | Bit Fields                                                           |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| s_axi_control | CTRL       | 0x00   | 32    | RW     | Control signals                  | 0=AP_START 1=AP_DONE 2=AP_IDLE 3=AP_READY 7=AUTO_RESTART 9=INTERRUPT |
+| s_axi_control | GIER       | 0x04   | 32    | RW     | Global Interrupt Enable Register | 0=Enable                                                             |
+| s_axi_control | IP_IER     | 0x08   | 32    | RW     | IP Interrupt Enable Register     | 0=CHAN0_INT_EN 1=CHAN1_INT_EN                                        |
+| s_axi_control | IP_ISR     | 0x0c   | 32    | RW     | IP Interrupt Status Register     | 0=CHAN0_INT_ST 1=CHAN1_INT_ST                                        |
+| s_axi_control | data_hw_1  | 0x10   | 32    | W      | Data signal of data_hw           |                                                                      |
+| s_axi_control | data_hw_2  | 0x14   | 32    | W      | Data signal of data_hw           |                                                                      |
+| s_axi_control | dists_hw_1 | 0x1c   | 32    | W      | Data signal of dists_hw          |                                                                      |
+| s_axi_control | dists_hw_2 | 0x20   | 32    | W      | Data signal of dists_hw          |                                                                      |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------+
+| Interface | Type       | Ports     |
++-----------+------------+-----------+
+| ap_clk    | clock      | ap_clk    |
+| ap_rst_n  | reset      | ap_rst_n  |
+| interrupt | interrupt  | interrupt |
+| ap_ctrl   | ap_ctrl_hs |           |
++-----------+------------+-----------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+----------+
+| Argument | Direction | Datatype |
++----------+-----------+----------+
+| data_hw  | inout     | float*   |
+| dists_hw | inout     | float*   |
++----------+-----------+----------+
+
+* SW-to-HW Mapping
++----------+---------------+-----------+----------+--------------------------------------+
+| Argument | HW Interface  | HW Type   | HW Usage | HW Info                              |
++----------+---------------+-----------+----------+--------------------------------------+
+| data_hw  | m_axi_gmem    | interface |          | channel=0                            |
+| data_hw  | s_axi_control | register  | offset   | name=data_hw_1 offset=0x10 range=32  |
+| data_hw  | s_axi_control | register  | offset   | name=data_hw_2 offset=0x14 range=32  |
+| dists_hw | m_axi_gmem    | interface |          | channel=0                            |
+| dists_hw | s_axi_control | register  | offset   | name=dists_hw_1 offset=0x1c range=32 |
+| dists_hw | s_axi_control | register  | offset   | name=dists_hw_2 offset=0x20 range=32 |
++----------+---------------+-----------+----------+--------------------------------------+
+
+
+================================================================
+== M_AXI Burst Information
+================================================================
+ Note: All burst requests might be further partitioned into multiple requests during RTL generation based on max_read_burst_length or max_write_burst_length settings.
+
+* Inferred Burst Summary
++--------------+-----------+--------+-------+
+| HW Interface | Direction | Length | Width |
++--------------+-----------+--------+-------+
+| m_axi_gmem   | read      | 8192   | 128   |
+| m_axi_gmem   | write     | 256    | 128   |
++--------------+-----------+--------+-------+
+
+* All M_AXI Variable Accesses
++--------------+----------+---------------------------------------------------------------------------------+-----------+--------------+--------+------------------+--------------------------------------------------------------------------------+
+| HW Interface | Variable | Access Location                                                                 | Direction | Burst Status | Length | Loop             | Loop Location                                                                  |
++--------------+----------+---------------------------------------------------------------------------------+-----------+--------------+--------+------------------+--------------------------------------------------------------------------------+
+| m_axi_gmem   | data_hw  | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:25:24 | read      | Widened      | 8192   | LOAD_DATA_USERS  | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:24:3 |
+| m_axi_gmem   | data_hw  | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:25:24 | read      | Inferred     | 32768  | LOAD_DATA_HW_TMP | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:22:2 |
+| m_axi_gmem   | dists_hw | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:47:15 | write     | Widened      | 256    | WRITE_DISTS      | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:46:2 |
+| m_axi_gmem   | dists_hw | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:47:15 | write     | Inferred     | 1024   | WRITE_DISTS      | C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:46:2 |
++--------------+----------+---------------------------------------------------------------------------------+-----------+--------------+--------+------------------+--------------------------------------------------------------------------------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++--------------------------------------------------------------+-----+--------+---------------+-----------+--------------------------+---------+
+| Name                                                         | DSP | Pragma | Variable      | Op        | Impl                     | Latency |
++--------------------------------------------------------------+-----+--------+---------------+-----------+--------------------------+---------+
+| + calcDistancesHW                                            | 5   |        |               |           |                          |         |
+|   icmp_ln30_fu_1386_p2                                       |     |        | icmp_ln30     | seteq     | auto                     | 0       |
+|   add_ln30_fu_1392_p2                                        |     |        | add_ln30      | add       | fabric                   | 0       |
+|   sparsemux_65_5_32_1_1_U4                                   |     |        | movie_tmp     | sparsemux | compactencoding_dontcare | 0       |
+|   icmp_ln35_fu_1776_p2                                       |     |        | icmp_ln35     | seteq     | auto                     | 0       |
+|   add_ln35_fu_1782_p2                                        |     |        | add_ln35      | add       | fabric                   | 0       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff          | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul           | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum           | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_1        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_1       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_1         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_2        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_2       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_2         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_3        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_3       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_3         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_4        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_4       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_4         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_5        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_5       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_5         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_6        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_6       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_6         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_7        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_7       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_7         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_8        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_8       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_8         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_9        | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_9       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_9         | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_10       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_s       | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_10        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_11       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_10      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_11        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_12       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_11      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_12        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_13       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_12      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_13        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_14       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_13      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_14        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_15       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_14      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_15        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_16       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_15      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_16        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_17       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_16      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_17        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_18       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_17      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_18        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_19       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_18      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_19        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_20       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_19      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_20        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_21       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_20      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_21        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_22       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_21      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_22        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_23       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_22      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_23        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_24       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_23      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_24        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_25       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_24      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_25        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_26       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_25      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_26        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_27       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_26      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_27        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_28       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_27      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_28        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_29       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_28      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_29        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_30       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_29      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_30        | fsub      | fulldsp                  | 3       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | diff_31       | fsub      | fulldsp                  | 3       |
+|   fmul_32ns_32ns_32_3_max_dsp_1_U2                           | 3   |        | mul41_30      | fmul      | maxdsp                   | 2       |
+|   faddfsub_32ns_32ns_32_4_full_dsp_1_U1                      | 2   |        | sum_31        | fsub      | fulldsp                  | 3       |
+|   fsqrt_32ns_32ns_32_8_no_dsp_1_U3                           |     |        | tmp           | fsqrt     | fabric                   | 7       |
+|  + calcDistancesHW_Pipeline_LOAD_DATA_HW_TMP_LOAD_DATA_USERS | 0   |        |               |           |                          |         |
+|    icmp_ln22_fu_673_p2                                       |     |        | icmp_ln22     | seteq     | auto                     | 0       |
+|    add_ln22_fu_679_p2                                        |     |        | add_ln22      | add       | fabric                   | 0       |
+|    icmp_ln24_fu_688_p2                                       |     |        | icmp_ln24     | seteq     | auto                     | 0       |
+|    select_ln22_fu_694_p3                                     |     |        | select_ln22   | select    | auto_sel                 | 0       |
+|    select_ln22_1_fu_810_p3                                   |     |        | select_ln22_1 | select    | auto_sel                 | 0       |
+|    empty_22_fu_817_p3                                        |     |        | empty_22      | select    | auto_sel                 | 0       |
+|    add_ln22_1_fu_824_p2                                      |     |        | add_ln22_1    | add       | fabric                   | 0       |
+|    icmp_ln25_fu_710_p2                                       |     |        | icmp_ln25     | seteq     | auto                     | 0       |
+|    add_ln24_fu_782_p2                                        |     |        | add_ln24      | add       | fabric                   | 0       |
+|  + calcDistancesHW_Pipeline_WRITE_DISTS                      | 0   |        |               |           |                          |         |
+|    icmp_ln46_fu_118_p2                                       |     |        | icmp_ln46     | seteq     | auto                     | 0       |
+|    add_ln46_fu_124_p2                                        |     |        | add_ln46      | add       | fabric                   | 0       |
+|    icmp_ln47_fu_139_p2                                       |     |        | icmp_ln47     | seteq     | auto                     | 0       |
+|    select_ln47_fu_192_p3                                     |     |        | select_ln47   | select    | auto_sel                 | 0       |
++--------------------------------------------------------------+-----+--------+---------------+-----------+--------------------------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
++--------------------+--------------+-----------+------+------+--------+--------+----------------+------+---------+------------------+
+| Name               | Usage        | Type      | BRAM | URAM | CE_REG | Pragma | Variable       | Impl | Latency | Bitwidth, Depth, |
+|                    |              |           |      |      |        |        |                |      |         | Banks            |
++--------------------+--------------+-----------+------+------+--------+--------+----------------+------+---------+------------------+
+| + calcDistancesHW  |              |           | 74   | 0    |        |        |                |      |         |                  |
+|   control_s_axi_U  | interface    | s_axilite |      |      |        |        |                |      |         |                  |
+|   gmem_m_axi_U     | interface    | m_axi     | 8    |      |        |        |                |      |         |                  |
+|   data_hw_tmp_U    | ram_1p array |           | 2    |      | N      |        | data_hw_tmp    | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_1_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_1  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_2_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_2  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_3_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_3  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_4_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_4  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_5_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_5  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_6_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_6  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_7_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_7  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_8_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_8  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_9_U  | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_9  | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_10_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_10 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_11_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_11 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_12_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_12 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_13_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_13 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_14_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_14 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_15_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_15 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_16_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_16 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_17_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_17 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_18_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_18 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_19_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_19 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_20_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_20 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_21_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_21 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_22_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_22 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_23_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_23 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_24_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_24 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_25_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_25 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_26_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_26 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_27_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_27 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_28_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_28 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_29_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_29 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_30_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_30 | auto | 1       | 32, 1024, 1      |
+|   data_hw_tmp_31_U | ram_1p array |           | 2    |      | N      |        | data_hw_tmp_31 | auto | 1       | 32, 1024, 1      |
+|   dists_hw_tmp_U   | ram_1p array |           | 2    |      | N      |        | dists_hw_tmp   | auto | 1       | 32, 1024, 1      |
++--------------------+--------------+-----------+------+------+--------+--------+----------------+------+---------+------------------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Inferred Pragmas
++----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
+| Type           | Options                    | Location                                                                                                                                                             | Inferred From                 |
++----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
+| LOOP_FLATTEN   |                            | loop LOAD_DATA_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:24:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:24)  | pipeline hls_config.cfg:17    |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop WRITE_DISTS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:46:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:46)      | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop COMPUTE_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:38:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:38)    | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop COMPUTE_DISTS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:35:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:35)    | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop LOAD_MOVIE_TMP (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:30:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:30)   | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=32 max=32 avg=32       | loop LOAD_DATA_USERS (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:24:3) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:24)  | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=1024 max=1024 avg=1024 | loop LOAD_DATA_HW_TMP (C:/Users/zakja/dev/embedded_systems/lab/Lab5/q1_baseline/src/calcDist.cpp:22:2) in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:22) | loop tripcount auto inferring |
++----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------+
+
+* Implemented Pragmas
++-----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------+
+| Type            | Options                                                                                                                                                                                                                                                                | Location                                                      |
++-----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------+
+| INTERFACE       | port=gmem mode=m_axi dir=inout bundle=gmem depth=8192 latency=0 offset=slave bus_width=128 align_width=128 channel_id=0 channel_base_id=0 channel_max_id=0 ports=1 num_read_outstanding=16 num_write_outstanding=16 max_read_burst_length=16 max_write_burst_length=16 | in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:13) |
+| INTERFACE       | port=return mode=s_axilite bundle=control offsets=0x10:0x10                                                                                                                                                                                                            | in calcdistanceshw (../../../q1_baseline/src/calcDist.cpp:15) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (hls_config.cfg:17)                        |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                   | in calcdistanceshw (hls_config.cfg:18)                        |
+| UNROLL          |                                                                                                                                                                                                                                                                        | in calcdistanceshw (hls_config.cfg:19)                        |
+| ARRAY_PARTITION | dim=2 type=complete variable=data_hw_tmp                                                                                                                                                                                                                               | in calcdistanceshw (hls_config.cfg:20)                        |
+| ARRAY_PARTITION | dim=1 type=complete variable=movie_tmp                                                                                                                                                                                                                                 | in calcdistanceshw (hls_config.cfg:21)                        |
++-----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------+
+
+

@@ -1,0 +1,7 @@
+# pipeline the movie loop with II=4 (inner user loop unrolled), row split into 8 banks
+syn.directive.pipeline=calcDistancesHW/LOAD_DATA_USERS II=1
+syn.directive.pipeline=calcDistancesHW/LOAD_MOVIE_TMP II=1
+syn.directive.pipeline=calcDistancesHW/COMPUTE_DISTS II=4
+syn.directive.pipeline=calcDistancesHW/WRITE_DISTS II=1
+syn.directive.array_partition=calcDistancesHW data_hw_tmp type=cyclic factor=8 dim=2
+syn.directive.array_partition=calcDistancesHW movie_tmp type=cyclic factor=8 dim=1

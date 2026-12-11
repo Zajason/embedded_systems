@@ -1,0 +1,5 @@
+# pipeline every innermost loop; the float accumulation in COMPUTE_USERS limits its II
+syn.directive.pipeline=calcDistancesHW/LOAD_DATA_USERS II=1
+syn.directive.pipeline=calcDistancesHW/LOAD_MOVIE_TMP II=1
+syn.directive.pipeline=calcDistancesHW/COMPUTE_USERS II=1
+syn.directive.pipeline=calcDistancesHW/WRITE_DISTS II=1
