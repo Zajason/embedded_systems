@@ -1,0 +1,19 @@
+﻿# q4_O0  2026-12-11T10:49:15  (COM4)
+
+=== kNN on AUP-ZU3: 1024 iterations ===
+Recommendations for movie with id 0 (Toy Story (1995)):
+  0. Jurassic Park (1993), with distance of 10.712143
+  1. Fish Called Wanda  A (1988), with distance of 11.079260
+  2. Back to the Future (1985), with distance of 11.640447
+  3. Star Wars: Episode VI - Return of the Jedi (1983), with distance of 11.884864
+  4. Lion King  The (1994), with distance of 12.062338
+  5. Raising Arizona (1987), with distance of 12.155246
+  6. Wizard of Oz  The (1939), with distance of 12.186058
+  7. Batman (1989), with distance of 12.206555
+  8. Princess Bride  The (1987), with distance of 12.308534
+  9. E.T. the Extra-Terrestrial (1982), with distance of 12.399597
+SW total: 1415503.2 us  (1382.33 us per call)
+HW total: 47110.1 us  (46.01 us per call)
+Speedup : 30.05x
+Correct = 1024, Score = 1.000000
+
