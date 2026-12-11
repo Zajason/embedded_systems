@@ -1,7 +1,7 @@
 # Lab 5: High-Level Synthesis of a KNN movie recommender on the AUP-ZU3
 
 Assignment: [NewExercise5_HLS.pdf](NewExercise5_HLS.pdf). Tool install: [Vitis_Unified_IDE_Introduction.pdf](Vitis_Unified_IDE_Introduction.pdf).
-Setup steps and work plan: [CLAUDE.md](CLAUDE.md). **Running it in the lab: [LAB_GUIDE.md](LAB_GUIDE.md).**
+**Report: [report/lab5_report.pdf](report/lab5_report.pdf).** Setup steps and work plan: [CLAUDE.md](CLAUDE.md). **Running it in the lab: [LAB_GUIDE.md](LAB_GUIDE.md).**
 
 `calcDistancesHW` (Euclidean distances between MovieLens rating vectors) is synthesized with Vitis HLS
 2026.2 into a PL accelerator on the xczu3eg, and run bare-metal on the A53 against the software version.
@@ -17,7 +17,7 @@ lab/Lab5/
 ├── scripts/         build + run automation (see LAB_GUIDE.md section 7)
 ├── results/         synthesis/implementation reports, CSVs, board UART output
 ├── build/           generated (git-ignored); Vivado/Vitis work in C:\l5 (short paths)
-└── report/          report (Overleaf, pdfLaTeX)
+└── report/          final report lab5_report.pdf, and lab5_report.tex (LaTeX draft)
 ```
 
 ## Where each question is answered in the code
@@ -68,5 +68,19 @@ slave holds the addresses and start/done. For every movie i it computes
   (~8.5k cycles), BRAM 44 → 12, and the short fixed-point paths let it run at 250 MHz
   (HLS estimate Fmax 342 MHz): ~34 µs per call versus ~96 µs for Q2.
 
-**Status:** code done and verified in C simulation (all 1024 distances exact for every
-design); bitstreams + apps prebuilt; board runs pending (lab).
+## Results on the board
+
+Time per call of `calcDistancesHW`, mean of 1024 calls; every run gives all 1024 distances
+correct (`results/board_summary.csv`, UART logs in `results/board/`).
+
+| Design | PL clock | HW (µs) | SW -O0 (µs) | Speedup | DSP / LUT (implemented) |
+|---|---:|---:|---:|---:|---|
+| Q1A/B baseline | 100 MHz | 5490.50 | 1382.31 | 0.25× | 5 / 3,587 |
+| Q1C pragmas, II=1 | 100 MHz | 108.47 | 1382.31 | 12.74× | 224 / 17,343 |
+| Q2 `ap_ufixed<12,10>` | 100 MHz | 107.19 | 1382.35 | 12.90× | 63 / 6,715 |
+| Q4 streaming | 250 MHz | 46.01 | 1382.33 | 30.05× | 7 / 5,220 |
+
+Q3, host compiled with -O1/-O2/-O3: SW 407.61 / 213.97 / 137.45 µs, so the speedup is
+3.81× / 2.00× / 1.28× for Q2 and 8.87× / 4.66× / 2.99× for Q4.
+
+**Status:** done. Final report: [report/lab5_report.pdf](report/lab5_report.pdf).

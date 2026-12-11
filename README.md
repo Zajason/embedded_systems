@@ -8,7 +8,7 @@ Achilleas-Odysseas Metsis, Iason Zakynthinos.
 | [Lab 1](lab/Lab1) | Loop optimizations and design space exploration of the PHODS motion estimation kernel; cache DSE in gem5 | Renesas S7G2 (Cortex-M4), gem5 | [lab1_report.pdf](lab/Lab1/lab1_report.pdf) |
 | [Lab 2](lab/Lab2) | Dynamic data type refinement (DDTR) and dynamic memory management (DMM) of YOLOv5 Non-Maximum Suppression | AUP-ZU3 (Zynq UltraScale+, Cortex-A53) | [lab2_el23408.pdf](lab/Lab2/report/lab2_el23408.pdf) ([source](lab/Lab2/report/lab2_report.tex)) |
 | [Lab 4](lab/Lab4) | Cross-compiling for ARM (crosstool-ng, Linaro), building a Linux kernel with a new system call | QEMU vexpress-a9 (Cortex-A9), Debian armhf | [lab4_report.pdf](lab/Lab4/report/lab4_report.pdf) ([source](lab/Lab4/report/lab4_report.tex)) |
-| [Lab 5](lab/Lab5) | High-Level Synthesis: FPGA accelerator for a KNN movie recommender (Vitis HLS, Vivado) | AUP-ZU3 (Zynq UltraScale+ PL + Cortex-A53) | in progress |
+| [Lab 5](lab/Lab5) | High-Level Synthesis: FPGA accelerator for a KNN movie recommender (Vitis HLS, Vivado) | AUP-ZU3 (Zynq UltraScale+ PL + Cortex-A53) | [lab5_report.pdf](lab/Lab5/report/lab5_report.pdf) |
 
 ---
 
@@ -93,5 +93,22 @@ cd lab/Lab4/part2_kernel
 ./build_kernel.sh syscall   # ~1 min on 24 threads, .deb files in ~/lab4
 ./run_qemu.sh new           # boots image/vmlinuz-3.16.84+
 ```
+
+## Lab 5: HLS accelerator on the AUP-ZU3
+
+See [lab/Lab5/README.md](lab/Lab5/README.md) for the layout, the code walkthrough and
+[LAB_GUIDE.md](lab/Lab5/LAB_GUIDE.md) for building and running on the board.
+
+`calcDistancesHW` (Euclidean distances of 1024 movies × 32 users, KNN recommender) as a
+Vitis HLS 2026.2 accelerator in the PL, run bare-metal against the same code on the A53:
+
+| Version | PL clock | HW per call (µs) | Speedup vs A53 -O0 |
+|---|---:|---:|---:|
+| Q1A/B no directives | 100 MHz | 5490.50 | 0.25× |
+| Q1C pragmas, all loops II=1 | 100 MHz | 108.47 | 12.74× |
+| Q2 fixed point `ap_ufixed<12,10>` (224 → 63 DSP) | 100 MHz | 107.19 | 12.90× |
+| Q4 streaming, load and compute overlapped | 250 MHz | 46.01 | 30.05× |
+
+With the host at -O3 the A53 takes 137.45 µs, and the Q4 accelerator is still 2.99× faster.
 
 Course lectures and exams are kept out of the repository (copyrighted material).
