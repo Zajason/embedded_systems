@@ -91,36 +91,35 @@
 \vspace{0.3cm}
 
 \begin{abstract}
-Στην παρούσα άσκηση επιταχύνεται με High Level Synthesis (Vitis Unified IDE / Vitis HLS 2026.2) η συνάρτηση \texttt{calcDistancesHW}, που υπολογίζει τις ευκλείδειες αποστάσεις της ταινίας 0 (Toy Story) από τις 1024 ταινίες ενός υποσυνόλου του MovieLens (32 χρήστες ανά ταινία), και εκτελείται ως accelerator στο PL του Zynq UltraScale+ (\texttt{xczu3eg}) της πλακέτας AUP-ZU3, απέναντι στην ίδια συνάρτηση σε λογισμικό στον ARM Cortex-A53. Ξεκινώντας από το unoptimized design (0.25$\times$, δηλαδή πιο αργό από τον ARM), με HLS directives φτάσαμε σε πλήρως pipelined design με II=1 (12.7$\times$), με αριθμητική σταθερής υποδιαστολής \texttt{ap\_ufixed<12,10>} κρατήσαμε την ίδια ταχύτητα και ακρίβεια με 7$\times$ λιγότερα DSP (12.9$\times$), και με αλλαγή αρχιτεκτονικής (streaming) και ρολόι 250~MHz φτάσαμε τα \textbf{30.1$\times$}. Όλα τα designs δίνουν και τις 1024 αποστάσεις ακριβώς ίδιες με το λογισμικό. Μελετάται επίσης η εξερεύνηση του χώρου σχεδίασης (Pareto) και η επίδραση των -O1/-O2/-O3 του compiler του ARM.
+Σε αυτή την άσκηση πήραμε τη συνάρτηση \texttt{calcDistancesHW}, που υπολογίζει πόσο απέχει η ταινία 0 (Toy Story) από καθεμία από τις 1024 ταινίες ενός υποσυνόλου του MovieLens (32 χρήστες ανά ταινία), και τη μετατρέψαμε με High Level Synthesis (Vitis HLS 2026.2) σε accelerator στο PL του Zynq UltraScale+ της πλακέτας AUP-ZU3. Τον συγκρίναμε με την ίδια συνάρτηση σε λογισμικό στον ARM Cortex-A53. Το unoptimized design βγήκε τέσσερις φορές πιο αργό από τον ARM (0.25$\times$). Με HLS directives φτάσαμε σε πλήρως pipelined design με II=1 και speedup 12.7$\times$. Με αριθμητική σταθερής υποδιαστολής (\texttt{ap\_ufixed<12,10>}) κρατήσαμε την ίδια ταχύτητα και ακρίβεια με επτά φορές λιγότερα DSP (12.9$\times$), και αλλάζοντας την αρχιτεκτονική σε streaming με ρολόι 250~MHz φτάσαμε τα \textbf{30.1$\times$}. Σε όλα τα designs οι 1024 αποστάσεις βγαίνουν ακριβώς ίδιες με του λογισμικού. Εξετάζουμε επίσης το trade-off πόρων και ταχύτητας με ανάλυση Pareto, και το πώς αλλάζει η εικόνα όταν ο compiler του ARM τρέχει με -O1, -O2 και -O3.
 \end{abstract}
 
 % =============================================================================
 \section{Περιβάλλον, Ροή Εργασίας και Προβλήματα}
 % =============================================================================
 
-Όλη η ροή (C simulation, C synthesis, package, Vivado bitstream, Vitis platform/application) έγινε σε Windows με το Vitis/Vivado 2026.2, και αυτοματοποιήθηκε με scripts ώστε να μπορεί να επαναληφθεί ίδια για κάθε design (φάκελος \texttt{lab/Lab5/scripts/} του αποθετηρίου):
+Δουλέψαμε σε Windows με το Vitis/Vivado 2026.2. Επειδή θέλαμε να χτίσουμε αρκετά designs με τον ίδιο ακριβώς τρόπο, γράψαμε scripts για όλη τη ροή, από το C simulation μέχρι την εκτέλεση στην πλακέτα (φάκελος \texttt{lab/Lab5/scripts/} του αποθετηρίου):
 
 \begin{itemize}
-    \item \texttt{run\_dse.sh}: C synthesis όλων των συνδυασμών directives του ερωτήματος 1Δ (\texttt{dse/*.dir}), σε CSV.
-    \item \texttt{run\_q2\_sweep.sh}: C simulation και C synthesis για διάφορα \texttt{INT\_BITS}/\texttt{DEC\_BITS} (ερώτημα 2).
-    \item \texttt{build\_hw.sh} + \texttt{build\_hw.tcl}: HLS synthesis και package, και σε Vivado batch ακριβώς τα βήματα της εκφώνησης (RTL project για την AUP-ZU3 4GB, IP repository, block design με Zynq UltraScale+ MPSoC και Apply Board Preset, AXI HPM0 FPD master και AXI HP0 FPD slave, PL0 ίσο με το ρολόι του HLS, \texttt{calcDistancesHW} με Data width 128, Connection Automation, validate, HDL wrapper, bitstream, Export Hardware με bitstream).
-    \item \texttt{build\_sw.py} (Python API του Vitis): platform component από το \texttt{.xsa} (standalone, \texttt{psu\_cortexa53\_0}, 64-bit) και ένα application component (\texttt{main.cpp}, \texttt{dataset.h}, \texttt{calcDist.h}) ανά επίπεδο βελτιστοποίησης (\texttt{USER\_COMPILE\_OPTIMIZATION\_LEVEL} = -O0\dots-O3).
-    \item \texttt{run\_on\_board.ps1} + \texttt{run\_board.tcl}: στο εργαστήριο, για κάθε εκτέλεση: reset, προγραμματισμός του PL μέσω JTAG, \texttt{psu\_init}, φόρτωμα του ELF στον A53 και καταγραφή του UART (115200 baud) σε αρχείο.
+    \item Το \texttt{run\_dse.sh} συνθέτει όλους τους συνδυασμούς directives του ερωτήματος 1Δ (\texttt{dse/*.dir}) και μαζεύει τα αποτελέσματα σε CSV, και το \texttt{run\_q2\_sweep.sh} κάνει το ίδιο, μαζί με C simulation, για τα διάφορα \texttt{INT\_BITS}/\texttt{DEC\_BITS} του ερωτήματος 2.
+    \item Το \texttt{build\_hw.sh} με το \texttt{build\_hw.tcl} κάνει HLS synthesis και package και μετά ακολουθεί στο Vivado (σε batch mode) τα βήματα της εκφώνησης: project για την AUP-ZU3 4GB, block design με το Zynq UltraScale+ MPSoC και το board preset, AXI HPM0 FPD ως master και AXI HP0 FPD ως slave, PL0 ίσο με το ρολόι του HLS, \texttt{calcDistancesHW} με Data width 128, connection automation, validate, HDL wrapper, bitstream και export του \texttt{.xsa}.
+    \item Το \texttt{build\_sw.py} χρησιμοποιεί το Python API του Vitis για να φτιάξει το platform (standalone, \texttt{psu\_cortexa53\_0}, 64-bit) και ένα application ανά επίπεδο βελτιστοποίησης του host, από -O0 ως -O3.
+    \item Στο εργαστήριο, το \texttt{run\_on\_board.ps1} με το \texttt{run\_board.tcl} προγραμματίζει το PL μέσω JTAG, φορτώνει το ELF στον A53 και γράφει την έξοδο του UART (115200 baud) σε αρχείο.
 \end{itemize}
 
-Το ρολόι σύνθεσης ήταν 10~ns (100~MHz) και ο host κώδικας μεταγλωττίστηκε με -O0, εκτός αν αναφέρεται αλλιώς. Ο κώδικας του host (\texttt{main.cpp}) είναι ο δοθείς, χωρίς αλλαγές, για όλα τα designs. Τα προβλήματα που αντιμετωπίσαμε στη ροή:
+Εκτός αν αναφέρεται αλλιώς, το ρολόι σύνθεσης είναι 10~ns (100~MHz) και ο host μεταγλωττίζεται με -O0. Τον κώδικα του host (\texttt{main.cpp}) δεν τον αλλάξαμε σε κανένα design. Στη διαδρομή συναντήσαμε τρία προβλήματα:
 
 \begin{enumerate}
-    \item \textbf{Όριο 260 χαρακτήρων στα paths των Windows.} Η πρώτη δημιουργία bitstream απέτυχε στο στάδιο IP generation (\texttt{[Common 17-680] Path length exceeds 260-Byte maximum}), γιατί το Vivado δημιουργεί πολύ βαθιές διαδρομές για τους πυρήνες κινητής υποδιαστολής του accelerator. Τα projects του Vivado και τα workspaces του Vitis μεταφέρθηκαν σε σύντομο path (\texttt{C:\textbackslash l5}).
-    \item \textbf{Το \texttt{syn.compile.pipeline\_loops=0} αγνοήθηκε σε ξαναχρησιμοποιημένο φάκελο εργασίας.} Η πρώτη σύνθεση του baseline για το bitstream έγινε στον ίδιο \texttt{work\_dir} όπου είχαν προηγηθεί C simulation και package, και το HLS έκανε αυτόματα pipeline σε όλα τα loops (\texttt{Pipelining loop ... due to pipeline\_loops threshold}), δίνοντας design 35k κύκλων και 224 DSP αντί για 572k κύκλους και 5 DSP. Το εντοπίσαμε από το utilization report του Vivado. Πλέον κάθε σύνθεση γίνεται σε καθαρό φάκελο και το baseline bitstream ξαναχτίστηκε.
-    \item \textbf{Κλείδωμα του Vitis workspace.} Ο Vitis server κρατά το workspace κλειδωμένο για λίγο αφού τελειώσει το script, οπότε το επόμενο build στο ίδιο workspace αποτύγχανε (\texttt{workspace is already in use}). Χρησιμοποιήθηκε ένα workspace ανά design.
+    \item \textbf{Το όριο των 260 χαρακτήρων στα paths των Windows.} Το πρώτο bitstream απέτυχε στο IP generation με \texttt{[Common 17-680] Path length exceeds 260-Byte maximum}, γιατί το Vivado φτιάχνει πολύ βαθιούς φακέλους για τους πυρήνες κινητής υποδιαστολής. Το λύσαμε μεταφέροντας τα projects και τα workspaces σε σύντομο path (\texttt{C:\textbackslash l5}).
+    \item \textbf{Το \texttt{pipeline\_loops=0} αγνοήθηκε.} Την πρώτη φορά συνθέσαμε το baseline για bitstream στον ίδιο φάκελο όπου είχαμε ήδη τρέξει C simulation και package, και το HLS έκανε μόνο του pipeline σε όλα τα loops (\texttt{Pipelining loop ... due to pipeline\_loops threshold}). Το αποτέλεσμα ήταν ένα design 35k κύκλων με 224 DSP, αντί για 572k κύκλους και 5 DSP. Το καταλάβαμε από το utilization report του Vivado, οπότε από εκεί και πέρα κάθε σύνθεση γίνεται σε καθαρό φάκελο, και το baseline bitstream το ξαναχτίσαμε.
+    \item \textbf{Το κλείδωμα του Vitis workspace.} Ο server του Vitis κρατά το workspace κλειδωμένο για λίγο αφού τελειώσει ένα script, και το επόμενο build στο ίδιο workspace αποτύγχανε με \texttt{workspace is already in use}. Γι' αυτό κάθε design έχει δικό του workspace.
 \end{enumerate}
 
 % =============================================================================
 \section{Ερώτημα 1Α: Estimation χωρίς Βελτιστοποιήσεις}
 % =============================================================================
 
-Ο κώδικας είναι ο δοθείς \texttt{01/calcDist.cpp} (φάκελος \texttt{q1\_baseline/}), με μόνη αλλαγή ότι δώσαμε labels και στα εσωτερικά loops (\texttt{LOAD\_DATA\_USERS}, \texttt{COMPUTE\_USERS}), ώστε να φαίνονται με όνομα στο report και να μπορούν να δεχτούν directives. Η συνάρτηση φέρνει όλο τον πίνακα των αξιολογήσεων ($1024 \times 32$ floats, 128~KB) σε τοπικό buffer (BRAM), αντιγράφει τη γραμμή της ταινίας 0, υπολογίζει τις 1024 αποστάσεις και τις γράφει πίσω στη DDR. Τα \texttt{data\_hw} και \texttt{dists\_hw} είναι AXI4 masters στο ίδιο bundle \texttt{gmem}, και η εκκίνηση/ολοκλήρωση γίνεται μέσω AXI-Lite. Με τα configurations της εκφώνησης (\texttt{pipeline\_loops=0}, \texttt{throughput\_driven=off}) τίποτα δεν γίνεται pipeline. Το report της σύνθεσης (\texttt{results/hw/q1\_baseline\_csynth.rpt}):
+Ξεκινήσαμε από τον δοθέντα κώδικα \texttt{01/calcDist.cpp} (φάκελος \texttt{q1\_baseline/}). Η μόνη αλλαγή είναι ότι δώσαμε ονόματα και στα εσωτερικά loops (\texttt{LOAD\_DATA\_USERS}, \texttt{COMPUTE\_USERS}), ώστε να φαίνονται στο report και να μπορούμε αργότερα να τους βάλουμε directives. Η συνάρτηση φέρνει πρώτα όλο τον πίνακα των αξιολογήσεων ($1024 \times 32$ floats, δηλαδή 128~KB) σε έναν τοπικό buffer στη BRAM, κρατά χωριστά τη γραμμή της ταινίας 0, υπολογίζει τις 1024 αποστάσεις και τις γράφει πίσω στη DDR. Τα δεδομένα έρχονται και φεύγουν μέσα από AXI4 master (\texttt{data\_hw} και \texttt{dists\_hw} στο ίδιο bundle \texttt{gmem}), ενώ ο host ξεκινά τον accelerator και περιμένει να τελειώσει μέσω AXI-Lite. Με τις ρυθμίσεις της εκφώνησης (\texttt{pipeline\_loops=0}, \texttt{throughput\_driven=off}) δεν γίνεται pipeline σε κανένα loop. Η σύνθεση (\texttt{results/hw/q1\_baseline\_csynth.rpt}) έδωσε:
 
 \begin{table}[H]
     \centering
@@ -156,13 +155,13 @@
     \label{tab:q1a_res}
 \end{table}
 
-Η συνολική latency είναι \textbf{539.730--572.498 κύκλοι}, δηλαδή \textbf{5.4--5.7~ms} στα 100~MHz (το εύρος προέρχεται από τη μεταβλητή latency των αναγνώσεων AXI στο \texttt{LOAD\_DATA\_USERS}, 3--4 κύκλοι). \textbf{Τους περισσότερους κύκλους απαιτεί το \texttt{COMPUTE\_DISTS}} (436.224 κύκλοι, $\sim$76--81\% του συνόλου): κάθε επανάληψη του εσωτερικού \texttt{COMPUTE\_USERS} εκτελεί σειριακά ανάγνωση από BRAM, αφαίρεση, πολλαπλασιασμό και πρόσθεση κινητής υποδιαστολής (13 κύκλοι), και ακολουθεί η τετραγωνική ρίζα. Δεύτερο είναι το \texttt{LOAD\_DATA\_HW\_TMP} (100--133k κύκλοι), που φέρνει ένα float ανά 3--4 κύκλους. Οι πόροι είναι ελάχιστοι: ένας adder, ένας multiplier και μία μονάδα sqrt κινητής υποδιαστολής (5 DSP), ενώ τα 69 BRAM\_18K είναι ο buffer του 1~Mbit \texttt{data\_hw\_tmp} (58), ο \texttt{dists\_hw\_tmp} (2), ο \texttt{movie\_tmp} (1) και οι FIFOs του AXI master (8).
+Συνολικά ο accelerator χρειάζεται \textbf{539.730 έως 572.498 κύκλους}, δηλαδή 5.4 έως 5.7~ms στα 100~MHz. Το εύρος υπάρχει επειδή το HLS δεν ξέρει ακριβώς πόσο θα κρατήσει κάθε ανάγνωση από το AXI (3 ή 4 κύκλους). \textbf{Το πιο ακριβό loop είναι το \texttt{COMPUTE\_DISTS}}, με 436.224 κύκλους, περίπου τα τρία τέταρτα του συνόλου. Σε κάθε επανάληψη του εσωτερικού \texttt{COMPUTE\_USERS} γίνονται η μία μετά την άλλη μια ανάγνωση από τη BRAM, μια αφαίρεση, ένας πολλαπλασιασμός και μια πρόσθεση κινητής υποδιαστολής, που μαζί κοστίζουν 13 κύκλους, και στο τέλος κάθε ταινίας υπολογίζεται η ρίζα. Ακολουθεί το \texttt{LOAD\_DATA\_HW\_TMP} με 100--133k κύκλους, αφού φέρνει ένα float κάθε 3--4 κύκλους. Οι πόροι είναι ελάχιστοι: ένας adder, ένας multiplier και μία μονάδα ρίζας κινητής υποδιαστολής (5 DSP συνολικά). Από τα 69 BRAM\_18K, τα 58 είναι ο buffer του 1~Mbit (\texttt{data\_hw\_tmp}), 2 ο \texttt{dists\_hw\_tmp}, 1 ο \texttt{movie\_tmp} και 8 οι FIFOs του AXI master.
 
 % =============================================================================
 \section{Ερώτημα 1Β: Εκτέλεση του Baseline στην Πλακέτα}
 % =============================================================================
 
-Το bitstream του baseline πέρασε το timing με WNS $= +5.31$~ns στα 100~MHz. Η εκτέλεση στην πλακέτα (\texttt{results/board/q1\_baseline\_O0.txt}) έδωσε τη σωστή λίστα προτάσεων (Jurassic Park, A Fish Called Wanda, Back to the Future, \dots) και \texttt{Correct = 1024}:
+Το bitstream του baseline πέρασε άνετα το timing στα 100~MHz (WNS $= +5.31$~ns). Στην πλακέτα (\texttt{results/board/q1\_baseline\_O0.txt}) πήραμε τις σωστές προτάσεις (Jurassic Park, A Fish Called Wanda, Back to the Future, \dots) και \texttt{Correct = 1024}:
 
 \begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
 SW total: 1415485.8 us  (1382.31 us per call)
@@ -172,25 +171,25 @@ Correct = 1024, Score = 1.000000
 \end{Verbatim}
 
 \begin{itemize}
-    \item \textbf{Κύκλοι:} $5490.50$\us ανά κλήση $\times$ 100~MHz $\approx$ \textbf{549.050 κύκλοι} του PL. Ο χρόνος περιλαμβάνει και το κόστος του host ανά κλήση (cache flush των 128~KB εισόδου, invalidate των 4~KB εξόδου, εγγραφές AXI-Lite και polling), που από τα υπόλοιπα designs μετρήσαμε σε $\approx$11.7\us (Ενότητα~\ref{sec:overhead}). Άρα ο ίδιος ο accelerator χρειάζεται $\approx$547.900 κύκλους.
-    \item \textbf{Συμφωνία με το estimation:} ναι. Η μέτρηση βρίσκεται μέσα στο εύρος 539.730--572.498 του HLS, κοντά στο κάτω άκρο: οι αναγνώσεις από τη DDR μέσω του HP0 είναι στην πράξη συνήθως 3 και όχι 4 κύκλοι.
-    \item \textbf{Speedup:} δεν υπάρχει. Ο accelerator είναι \textbf{4 φορές πιο αργός} από τον ARM (0.25$\times$). Το unoptimized hardware εκτελεί τις πράξεις μία-μία και σειριακά, όπως ένας επεξεργαστής χωρίς pipeline, αλλά στα 100~MHz, ενώ ο A53 τρέχει στα 1.2~GHz. Το FPGA κερδίζει μόνο όταν εκμεταλλευτούμε τον παραλληλισμό του.
+    \item \textbf{Πόσους κύκλους παίρνει.} Τα 5490.50\us ανά κλήση αντιστοιχούν σε \textbf{549.050 κύκλους} του PL στα 100~MHz. Σε αυτόν τον χρόνο μετράει όμως και η δουλειά του host σε κάθε κλήση: flush της cache για τα 128~KB της εισόδου, invalidate για τα 4~KB της εξόδου, εγγραφές στο AXI-Lite και polling. Από τα υπόλοιπα designs βρήκαμε ότι αυτό κοστίζει περίπου 11.7\us (Ενότητα~\ref{sec:overhead}), οπότε ο ίδιος ο accelerator χρειάζεται γύρω στους 547.900 κύκλους.
+    \item \textbf{Συμφωνεί με το estimation;} Ναι. Η μέτρηση πέφτει μέσα στο εύρος 539.730--572.498 του HLS, προς το κάτω άκρο, που σημαίνει ότι στην πράξη οι περισσότερες αναγνώσεις από τη DDR μέσω του HP0 παίρνουν 3 κύκλους και όχι 4.
+    \item \textbf{Υπάρχει speedup;} Όχι. Ο accelerator είναι \textbf{τέσσερις φορές πιο αργός} από τον ARM (0.25$\times$). Χωρίς βελτιστοποιήσεις, το hardware κάνει τις πράξεις μία-μία, σαν επεξεργαστής χωρίς pipeline, μόνο που τρέχει στα 100~MHz ενώ ο A53 στα 1.2~GHz. Το FPGA αρχίζει να κερδίζει μόνο όταν εκμεταλλευτούμε τον παραλληλισμό του.
 \end{itemize}
 
 % =============================================================================
 \section{Ερώτημα 1Γ: Βελτιστοποίηση με HLS Directives}
 % =============================================================================
 
-Τα directives δοκιμάστηκαν σταδιακά πάνω στον ίδιο κώδικα (μέσω \texttt{syn.directive.*} στο \texttt{hls\_config.cfg}, ώστε κάθε σημείο του ερωτήματος 1Δ να διαφέρει μόνο στα directives). Τα προβλήματα που συναντήσαμε και πώς λύθηκαν:
+Δοκιμάσαμε τα directives σταδιακά, πάντα πάνω στον ίδιο κώδικα. Τα δηλώνουμε μέσω \texttt{syn.directive.*} στο \texttt{hls\_config.cfg}, ώστε τα σημεία του ερωτήματος 1Δ να διαφέρουν μόνο στα directives. Στην πορεία πέσαμε πάνω σε τέσσερα εμπόδια:
 
 \begin{enumerate}
-    \item \textbf{Pipeline στο εσωτερικό loop και loop-carried dependency.} Με \texttt{PIPELINE II=1} στο \texttt{COMPUTE\_USERS} (design \texttt{d01}), το \texttt{sum += diff*diff} εξαρτάται από το αποτέλεσμα της προηγούμενης επανάληψης, και ο adder κινητής υποδιαστολής έχει latency 4 κύκλων στα 100~MHz. Το HLS ανέφερε II=1, αλλά με \textbf{timing violation $-18.88$~ns}: το μονοπάτι της ανάδρασης χρειάζεται $\sim$26~ns, οπότε το design δεν μπορεί να τρέξει στα 100~MHz (εκτιμώμενη πραγματική latency 1.745~ms αντί για 0.67~ms). Οι πράξεις κινητής υποδιαστολής δεν είναι προσεταιριστικές, άρα το HLS δεν επιτρέπεται να αναδιατάξει τις προσθέσεις.
-    \item \textbf{Λύση: pipeline στο εξωτερικό loop.} Με \texttt{PIPELINE II=1} στο \texttt{COMPUTE\_DISTS} το εσωτερικό loop ξεδιπλώνεται πλήρως: 32 αφαιρέτες και 32 πολλαπλασιαστές δουλεύουν παράλληλα και ακολουθεί μια αλυσίδα 32 προσθέσεων. Η αλυσίδα κάνει την iteration latency μεγάλη (146 κύκλοι), αλλά δεν υπάρχει εξάρτηση μεταξύ διαφορετικών ταινιών, οπότε μπαίνει μία νέα ταινία κάθε κύκλο (II=1).
-    \item \textbf{Θύρες της μνήμης.} Για να διαβαστούν 32 τιμές ανά κύκλο, ο buffer \texttt{data\_hw\_tmp} χωρίστηκε με \texttt{ARRAY\_PARTITION complete dim=2} σε 32 BRAM (μία ανά χρήστη), και η γραμμή της ταινίας 0 (\texttt{movie\_tmp}) σε καταχωρητές. Με \texttt{throughput\_driven=off} το partition πρέπει να δηλωθεί ρητά.
-    \item \textbf{Το AXI γίνεται το bottleneck.} Μετά από αυτά ο υπολογισμός θέλει 1.168 κύκλους, αλλά η φόρτωση 32.769 (ένα float ανά κύκλο). Με \texttt{UNROLL factor=4} στο \texttt{LOAD\_DATA\_USERS} (και \texttt{m\_axi\_max\_widen\_bitwidth=128}) κάθε επανάληψη διαβάζει ένα πλήρες beat των 128~bit (4 floats): 8.193 κύκλοι. Το ίδιο στο \texttt{WRITE\_DISTS} (με cyclic partition 4 στο \texttt{dists\_hw\_tmp}): 257 κύκλοι αντί για 1.025.
+    \item \textbf{Pipeline στο εσωτερικό loop.} Η πρώτη ιδέα ήταν \texttt{PIPELINE II=1} στο \texttt{COMPUTE\_USERS} (design \texttt{d01}). Εκεί όμως το \texttt{sum += diff*diff} χρειάζεται το αποτέλεσμα της προηγούμενης επανάληψης, και ο adder κινητής υποδιαστολής θέλει 4 κύκλους στα 100~MHz. Το HLS έδωσε II=1, αλλά με \textbf{timing violation $-18.88$~ns}: η ανάδραση χρειάζεται περίπου 26~ns, οπότε το design δεν μπορεί να τρέξει στα 100~MHz και η πραγματική του latency θα ήταν περίπου 1.745~ms αντί για 0.67~ms. Το HLS δεν μπορεί να αλλάξει τη σειρά των προσθέσεων για να το αποφύγει, γιατί η πρόσθεση κινητής υποδιαστολής δεν είναι προσεταιριστική.
+    \item \textbf{Η λύση ήταν pipeline στο εξωτερικό loop.} Με \texttt{PIPELINE II=1} στο \texttt{COMPUTE\_DISTS}, το εσωτερικό loop ξεδιπλώνεται ολόκληρο: 32 αφαιρέσεις και 32 πολλαπλασιασμοί γίνονται παράλληλα, και ακολουθεί μια αλυσίδα 32 προσθέσεων. Η αλυσίδα κάνει κάθε επανάληψη αργή (146 κύκλοι), αλλά δύο διαφορετικές ταινίες δεν εξαρτώνται η μία από την άλλη, οπότε μπαίνει νέα ταινία σε κάθε κύκλο (II=1).
+    \item \textbf{Οι θύρες της μνήμης.} Για να διαβάζονται 32 τιμές σε κάθε κύκλο, χωρίσαμε τον \texttt{data\_hw\_tmp} με \texttt{ARRAY\_PARTITION complete dim=2} σε 32 BRAM, μία ανά χρήστη, και βάλαμε τη γραμμή της ταινίας 0 (\texttt{movie\_tmp}) σε καταχωρητές. Επειδή η εκφώνηση ορίζει \texttt{throughput\_driven=off}, το HLS δεν το κάνει μόνο του.
+    \item \textbf{Μετά, το bottleneck γίνεται το AXI.} Σε αυτό το σημείο ο υπολογισμός θέλει μόλις 1.168 κύκλους, ενώ η φόρτωση 32.769, ένα float ανά κύκλο. Με \texttt{UNROLL factor=4} στο \texttt{LOAD\_DATA\_USERS} (και \texttt{m\_axi\_max\_widen\_bitwidth=128}) κάθε επανάληψη διαβάζει ένα ολόκληρο beat των 128~bit, δηλαδή 4 floats, και η φόρτωση πέφτει στους 8.193 κύκλους. Το ίδιο κάναμε και στο \texttt{WRITE\_DISTS}, με cyclic partition 4 στο \texttt{dists\_hw\_tmp}, και η εγγραφή έπεσε από 1.025 σε 257 κύκλους.
 \end{enumerate}
 
-Το τελικό design (\texttt{q1\_optimized/src/calcDist.cpp}, ίδιο με το σημείο \texttt{d08} του 1Δ) έχει \textbf{όλα τα loops pipelined με II=1}:
+Στο τελικό design (\texttt{q1\_optimized/src/calcDist.cpp}, που είναι το \texttt{d08} του 1Δ) \textbf{όλα τα loops είναι pipelined με II=1}:
 
 \begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
 #pragma HLS ARRAY_PARTITION variable=data_hw_tmp  type=complete dim=2
@@ -229,13 +228,13 @@ Speedup : 12.74x
 Correct = 1024, Score = 1.000000
 \end{Verbatim}
 
-\textbf{Σύγκριση με το unoptimized:} ο χρόνος ανά κλήση έπεσε από 5490.5\us σε 108.5\us, δηλαδή \textbf{50.6$\times$ ταχύτερα} (estimate: $572.498 / 9.681 = 59\times$ για τον accelerator μόνο, η διαφορά είναι το σταθερό κόστος του host). Από 4$\times$ πιο αργό από τον ARM, το design έγινε \textbf{12.7$\times$ ταχύτερο}. Το κόστος είναι πόροι: 224 DSP (62\% της συσκευής) αντί για 5, και $\sim$10$\times$ περισσότερα LUT/FF. Σε αυτό το σημείο 8.193 από τους 9.681 κύκλους (85\%) είναι η μεταφορά των 128~KB από τη DDR: \textbf{το design είναι πλέον memory bound}, και περαιτέρω παραλληλισμός στον υπολογισμό δεν βοηθά.
+Σε σχέση με το unoptimized, ο χρόνος ανά κλήση έπεσε από 5490.5\us σε 108.5\us, δηλαδή το design έγινε \textbf{50.6 φορές ταχύτερο}. Για τον accelerator μόνο, το HLS προβλέπει $572.498 / 9.681 = 59\times$. Η απόκλιση οφείλεται στο σταθερό κόστος του host, που τώρα είναι πια ένα σημαντικό κομμάτι του συνολικού χρόνου. Από τέσσερις φορές πιο αργό από τον ARM, ο accelerator έγινε \textbf{12.7 φορές ταχύτερος}. Αυτό το πληρώσαμε σε πόρους: 224 DSP (62\% της συσκευής) αντί για 5, περίπου 10 φορές περισσότερα FF και 7.6 φορές περισσότερα LUT. Επίσης, πλέον 8.193 από τους 9.681 κύκλους (85\%) είναι η μεταφορά των 128~KB από τη DDR. Με άλλα λόγια, \textbf{το design έγινε memory bound}, και όσο κι αν παραλληλίσουμε τον υπολογισμό δεν θα κερδίσουμε πολλά.
 
 % =============================================================================
 \section{Ερώτημα 1Δ: Design Space Exploration και Pareto Ανάλυση}
 % =============================================================================
 
-Συνθέσαμε 9 συνδυασμούς directives (\texttt{dse/d00..d08}, όλοι πάνω στον ίδιο κώδικα του baseline) και καταγράψαμε latency και πόρους (\texttt{results/q1\_designs.csv}, reports στο \texttt{results/dse/}). Ως latency χρησιμοποιούμε την απόλυτη (\us) του HLS, που λαμβάνει υπόψη και την εκτιμώμενη συχνότητα, ώστε ένα design που δεν πιάνει τα 100~MHz (\texttt{d01}) να μη φαίνεται ψευδώς γρήγορο.
+Συνθέσαμε 9 συνδυασμούς directives (\texttt{dse/d00..d08}), όλους πάνω στον κώδικα του baseline, και κρατήσαμε για τον καθένα latency και πόρους (\texttt{results/q1\_designs.csv}, με τα reports στο \texttt{results/dse/}). Για latency παίρνουμε τον χρόνο σε \us\ που δίνει το HLS και όχι τους κύκλους, γιατί ο χρόνος λαμβάνει υπόψη και την εκτιμώμενη συχνότητα. Έτσι ένα design που δεν πιάνει τα 100~MHz, όπως το \texttt{d01}, δεν φαίνεται πιο γρήγορο απ' ό,τι είναι.
 
 \begin{table}[H]
     \centering
@@ -284,28 +283,28 @@ Correct = 1024, Score = 1.000000
     \label{fig:pareto}
 \end{figure}
 
-\textbf{Παρατηρήσεις:}
+Από τα γραφήματα κρατάμε τα εξής:
 \begin{itemize}
-    \item \textbf{Pareto σημεία.} LUT και FF: d00, d01, d03, d04, d05, d07, d08. DSP: d02, d01, d03, d04, d05, d08. BRAM: d01, d07, d08. Τα d03--d05 είναι το κλασικό trade-off: μειώνοντας το II του \texttt{COMPUTE\_DISTS} από 8 σε 2, οι αριθμητικές μονάδες (και τα DSP) διπλασιάζονται κάθε φορά (28 $\to$ 56 $\to$ 112), ενώ η latency βελτιώνεται όλο και λιγότερο (422 $\to$ 381 $\to$ 360\us).
-    \item \textbf{Το d06 δεν είναι Pareto-optimal}: με II=1 ο υπολογισμός πέφτει σε 1.168 κύκλους, αλλά η latency σχεδόν δεν αλλάζει (350\us), γιατί κυριαρχεί πλέον η φόρτωση των 32.768 floats. Ο διπλασιασμός των DSP (112 $\to$ 224) δεν αξίζει μόνος του, αξίζει μόνο μαζί με τη φόρτωση 4 floats ανά κύκλο (d07: 104\us με \emph{λιγότερα} LUT/FF από το d06).
-    \item \textbf{Το d06$\to$d07} είναι το μεγαλύτερο κέρδος ανά πόρο: ίδιοι πόροι, 3.35$\times$ ταχύτερα. Η βελτιστοποίηση της διεπαφής μνήμης έχει μεγαλύτερη επίδραση από την προσθήκη αριθμητικών μονάδων.
-    \item \textbf{Τα d01 και d02} δείχνουν τα όρια των directives χωρίς ανάλυση των εξαρτήσεων: το d01 φαίνεται γρήγορο σε κύκλους αλλά παραβιάζει το timing, και το d02 ξεδιπλώνει τον υπολογισμό χωρίς pipeline, οπότε η σειριακή αλυσίδα των 32 προσθέσεων απλώς μεταφέρεται σε κάθε επανάληψη. Και τα δύο όμως είναι Pareto-optimal στα DSP, γιατί κάνουν ελάχιστη χρήση πόρων.
-    \item \textbf{Τα BRAM} είναι σχεδόν σταθερά (69--76): ο buffer του 1~Mbit πιάνει τα ίδια BRAM είτε είναι ενιαίος είτε χωρισμένος σε 32 στήλες των 1024 λέξεων. Μόνο η αλλαγή αρχιτεκτονικής του ερωτήματος 4 τα μειώνει.
+    \item \textbf{Ποια σημεία είναι Pareto-optimal.} Για LUT και FF τα d00, d01, d03, d04, d05, d07 και d08, για DSP τα d02, d01, d03, d04, d05 και d08, και για BRAM τα d01, d07 και d08. Τα d03--d05 δείχνουν το κλασικό trade-off. Κάθε φορά που μειώνουμε το II του \texttt{COMPUTE\_DISTS} στο μισό (8, 4, 2), οι αριθμητικές μονάδες και άρα τα DSP διπλασιάζονται (28, 56, 112), αλλά η latency βελτιώνεται όλο και λιγότερο (422, 381, 360\us).
+    \item \textbf{Το d06 δεν είναι Pareto-optimal.} Με II=1 ο υπολογισμός πέφτει στους 1.168 κύκλους, όμως η latency μένει σχεδόν ίδια (350\us), γιατί πια τον χρόνο τον καθορίζει η φόρτωση των 32.768 floats. Ο διπλασιασμός των DSP από 112 σε 224 δεν αξίζει από μόνος του. Αξίζει μόνο μαζί με τη φόρτωση 4 floats ανά κύκλο: το d07 φτάνει τα 104\us με \emph{λιγότερα} LUT και FF από το d06.
+    \item \textbf{Το βήμα από το d06 στο d07 είναι το πιο αποδοτικό απ' όλα.} Με τους ίδιους πόρους, το design γίνεται 3.35 φορές ταχύτερο. Δηλαδή εδώ η διεπαφή με τη μνήμη μετράει περισσότερο από τις αριθμητικές μονάδες που προσθέτουμε.
+    \item \textbf{Τα d01 και d02 δείχνουν τι γίνεται όταν βάζουμε directives χωρίς να κοιτάξουμε τις εξαρτήσεις.} Το d01 φαίνεται γρήγορο σε κύκλους, αλλά δεν περνά το timing. Το d02 ξεδιπλώνει τον υπολογισμό χωρίς pipeline, οπότε η σειριακή αλυσίδα των 32 προσθέσεων απλώς μεταφέρεται μέσα σε κάθε επανάληψη. Και τα δύο πάντως είναι Pareto-optimal ως προς τα DSP, επειδή χρησιμοποιούν ελάχιστα.
+    \item \textbf{Τα BRAM μένουν σχεδόν σταθερά (69--76).} Ο buffer του 1~Mbit πιάνει τα ίδια BRAM, είτε είναι ενιαίος είτε χωρισμένος σε 32 στήλες των 1024 λέξεων. Τα BRAM πέφτουν μόνο με την αλλαγή αρχιτεκτονικής του ερωτήματος 4.
 \end{itemize}
 
 % =============================================================================
 \section{Ερώτημα 2: Αριθμητική Σταθερής Υποδιαστολής (\texttt{ap\_fixed})}
 % =============================================================================
 
-Στον κώδικα του \texttt{02/calcDist.cpp} ο buffer, η γραμμή της ταινίας 0, οι διαφορές και το άθροισμα είναι τύπου \texttt{DTYPE1 = ap\_ufixed<INT\_BITS+DEC\_BITS, INT\_BITS, AP\_RND>}, και μόνο η τελική ρίζα γίνεται σε float. Επειδή ο τύπος είναι unsigned, η διαφορά υπολογίζεται ως απόλυτη τιμή (\texttt{a > b ? a-b : b-a}). Ο ίδιος τύπος κρατά όλες τις ενδιάμεσες τιμές, άρα πρέπει να χωρά τη μεγαλύτερη και την πιο λεπτή από αυτές:
+Στον κώδικα του \texttt{02/calcDist.cpp} ο buffer, η γραμμή της ταινίας 0, οι διαφορές και το άθροισμα έχουν όλα τον τύπο \texttt{DTYPE1 = ap\_ufixed<INT\_BITS+DEC\_BITS, INT\_BITS, AP\_RND>}, και σε float γίνεται μόνο η ρίζα στο τέλος. Επειδή ο τύπος είναι unsigned, η διαφορά υπολογίζεται ως απόλυτη τιμή (\texttt{a > b ? a-b : b-a}). Αφού ένας τύπος κρατά όλες τις ενδιάμεσες τιμές, πρέπει να χωρά και τη μεγαλύτερη και τη μικρότερη υποδιαίρεση που εμφανίζεται:
 
 \begin{itemize}
-    \item \textbf{Αξιολογήσεις και $|$διαφορές$|$:} $\{0, 0.5, \dots, 5\}$, πολλαπλάσια του 0.5 $\Rightarrow$ 1 δεκαδικό bit, $\leq 5$ $\Rightarrow$ 3 ακέραια bits.
-    \item \textbf{Τετράγωνα:} $(k + 0.5)^2 = k^2 + k + 0.25$, πολλαπλάσια του 0.25 $\Rightarrow$ \textbf{2 δεκαδικά bits}, $\leq 25$.
-    \item \textbf{Άθροισμα 32 τετραγώνων:} $\leq 32 \cdot 5^2 = 800 < 2^{10} = 1024$ $\Rightarrow$ \textbf{10 ακέραια bits}.
+    \item \textbf{Αξιολογήσεις και διαφορές:} παίρνουν τιμές από το $\{0, 0.5, \dots, 5\}$. Είναι πολλαπλάσια του 0.5, άρα αρκεί 1 δεκαδικό bit, και δεν ξεπερνούν το 5, άρα αρκούν 3 ακέραια bits.
+    \item \textbf{Τετράγωνα:} το $(k + 0.5)^2 = k^2 + k + 0.25$ είναι πολλαπλάσιο του 0.25, άρα χρειάζονται \textbf{2 δεκαδικά bits}. Το μέγιστο είναι 25.
+    \item \textbf{Άθροισμα 32 τετραγώνων:} το πολύ $32 \cdot 5^2 = 800 < 2^{10} = 1024$, άρα χρειάζονται \textbf{10 ακέραια bits}.
 \end{itemize}
 
-Θεωρητικά βέλτιστο λοιπόν είναι \textbf{\texttt{INT\_BITS = 10}, \texttt{DEC\_BITS = 2}}, δηλαδή \texttt{ap\_ufixed<12,10>}: κάθε ενδιάμεσο αποτέλεσμα αναπαρίσταται ακριβώς, άρα το άθροισμα (και η ρίζα του) είναι ίδιο bit-προς-bit με του float, με 12 αντί για 32 bits. Το επιβεβαιώσαμε με C simulation και C synthesis για διάφορα ζεύγη (\texttt{results/q2\_bits.csv}), με τα directives του Q1Γ:
+Θεωρητικά λοιπόν η βέλτιστη επιλογή είναι \textbf{\texttt{INT\_BITS = 10} και \texttt{DEC\_BITS = 2}}, δηλαδή \texttt{ap\_ufixed<12,10>}. Με αυτόν τον τύπο κάθε ενδιάμεσο αποτέλεσμα αναπαρίσταται ακριβώς, οπότε το άθροισμα, και άρα η ρίζα του, βγαίνει ίδιο bit-προς-bit με του float, με 12 bits αντί για 32. Για να το επιβεβαιώσουμε, τρέξαμε C simulation και C synthesis για διάφορα ζεύγη, με τα directives του Q1Γ (\texttt{results/q2\_bits.csv}):
 
 \begin{table}[H]
     \centering
@@ -326,12 +325,12 @@ Correct = 1024, Score = 1.000000
 \end{table}
 
 \begin{itemize}
-    \item Με \texttt{DEC\_BITS=1} το 0.25 κάθε τετραγώνου στρογγυλοποιείται (AP\_RND) και \emph{όλες} οι αποστάσεις αλλάζουν (σφάλμα έως 0.118). Με \texttt{INT\_BITS=8} το άθροισμα ξεπερνά το 256 και γίνεται wrap-around (σφάλμα έως 15.95).
-    \item Το \texttt{<9,2>} περνά στο συγκεκριμένο dataset, γιατί κανένα άθροισμα δεν φτάνει το 512, αλλά για αυθαίρετα δεδομένα το 800 δεν χωρά: κρατήσαμε το \texttt{<10,2>}, που είναι σωστό για κάθε είσοδο.
-    \item Από 12 bits και κάτω οι πολλαπλασιασμοί $12\times12$ χωρούν σε ένα DSP ο καθένας (32 DSP για τους 32 χρήστες), ενώ με 24 bits χρειάζονται δύο. Το \texttt{<8,1>} είναι τόσο μικρό που οι πολλαπλασιασμοί γίνονται σε LUT (0 DSP).
+    \item Με \texttt{DEC\_BITS=1} χάνεται το 0.25 κάθε τετραγώνου στη στρογγυλοποίηση (AP\_RND), και αλλάζουν \emph{όλες} οι αποστάσεις, με σφάλμα έως 0.118. Με \texttt{INT\_BITS=8} το άθροισμα ξεπερνά το 256 και κάνει wrap-around, με σφάλμα έως 15.95.
+    \item Το \texttt{<9,2>} περνά στο συγκεκριμένο dataset, γιατί εδώ κανένα άθροισμα δεν φτάνει το 512. Σε άλλα δεδομένα όμως το άθροισμα μπορεί να φτάσει το 800, που δεν χωρά, γι' αυτό κρατήσαμε το \texttt{<10,2>}, που είναι σωστό για οποιαδήποτε είσοδο.
+    \item Τα DSP εξαρτώνται από το πλάτος του τύπου. Ο πολλαπλασιαστής ενός DSP48E2 είναι $27\times18$ bits, οπότε μέχρι και 18 bits ένα τετράγωνο χωρά σε ένα DSP. Έτσι τα \texttt{<12,4>} (16 bits), \texttt{<10,2>} και \texttt{<9,2>} θέλουν 32 DSP, ένα για κάθε χρήστη. Με 24 bits (\texttt{<16,8>}) ο πολλαπλασιασμός δεν χωρά και χρειάζονται δύο DSP ανά χρήστη (64). Το \texttt{<8,1>} είναι τόσο στενό που το HLS κάνει τους πολλαπλασιασμούς σε LUT και δεν χρησιμοποιεί κανένα DSP.
 \end{itemize}
 
-Το τελικό design (\texttt{q2\_fixed/}) έχει latency 9.556 κύκλους (95.6\us): \texttt{COMPUTE\_DISTS} 1.041 κύκλοι (iteration latency \textbf{19} αντί για 146, γιατί οι ακέραιες προσθέσεις είναι προσεταιριστικές και το HLS τις κάνει δέντρο αθροιστών αντί για σειριακή αλυσίδα), \texttt{LOAD} 8.195. Στην πλακέτα (\texttt{results/board/q2\_fixed\_O0.txt}, WNS $= +1.67$~ns):
+Το τελικό design (\texttt{q2\_fixed/}) έχει latency 9.556 κύκλους (95.6\us), από τους οποίους 8.195 είναι η φόρτωση και 1.041 το \texttt{COMPUTE\_DISTS}. Κάθε επανάληψη του \texttt{COMPUTE\_DISTS} κρατά πλέον \textbf{19} κύκλους αντί για 146. Ο λόγος είναι ότι οι ακέραιες προσθέσεις είναι προσεταιριστικές, οπότε το HLS μπορεί να τις οργανώσει σε δέντρο αθροιστών αντί για σειριακή αλυσίδα. Στην πλακέτα (\texttt{results/board/q2\_fixed\_O0.txt}, WNS $= +1.67$~ns):
 
 \begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
 SW total: 1415523.2 us  (1382.35 us per call)
@@ -356,13 +355,17 @@ Correct = 1024, Score = 1.000000
     \label{tab:q2_vs_q1}
 \end{table}
 
-\textbf{Σύγκριση με το Q1Γ:} η ταχύτητα σχεδόν δεν αλλάζει ($-1.2\%$), γιατί και τα δύο designs είναι memory bound: ο υπολογισμός είναι μόνο $\sim$11\% του χρόνου και η φόρτωση από τη DDR (8.192 beats) είναι ίδια, αφού ο host στέλνει πάντα floats. Το κέρδος είναι στους πόρους: \textbf{7$\times$ λιγότερα DSP, 7$\times$ λιγότερα FF, μισά LUT και 42\% λιγότερα BRAM}, με την ίδια ακρίβεια (\texttt{Correct = 1024}). Μετά το implementation (ολόκληρο το block design, \texttt{results/hw/*\_utilization.rpt}): LUT 17.343 $\to$ 6.715, FF 25.913 $\to$ 5.730, BRAM tiles 36 $\to$ 16.5, DSP 224 $\to$ 63 (το Vivado χρησιμοποιεί περισσότερα DSP από τα 32 του estimate του HLS). Το timing slack στα 100~MHz μειώθηκε (4.52 $\to$ 1.67~ns), αλλά οι αριθμητικές μονάδες είναι πλέον ακέραιες 12~bit αντί για float των 32~bit, κάτι που εκμεταλλευόμαστε για υψηλότερο ρολόι στο ερώτημα 4.
+Σε σχέση με το Q1Γ η ταχύτητα σχεδόν δεν αλλάζει (1.2\% γρηγορότερο). Τα δύο designs είναι memory bound: ο υπολογισμός είναι μόνο το 11\% περίπου του χρόνου, και η φόρτωση από τη DDR (8.192 beats) μένει ίδια, αφού ο host στέλνει πάντα floats. Το κέρδος φαίνεται στους πόρους: \textbf{επτά φορές λιγότερα DSP και FF, τα μισά LUT και 42\% λιγότερα BRAM}, με την ίδια ακρίβεια (\texttt{Correct = 1024}).
+
+Στο υλοποιημένο block design (\texttt{results/hw/*\_utilization.rpt}) τα LUT πέφτουν από 17.343 σε 6.715, τα FF από 25.913 σε 5.730, τα BRAM tiles από 36 σε 16.5 και τα DSP από 224 σε 63. Τα 63 DSP είναι περισσότερα από τα 32 που υπολογίζει το HLS. Πιθανότατα το Vivado βάζει σε DSP και τις 31 προσθέσεις του δέντρου που αθροίζει τα 32 τετράγωνα, χρησιμοποιώντας τον adder που έχει κάθε DSP48E2, ενώ το HLS μετρά μόνο τους πολλαπλασιαστές ($32 + 31 = 63$). Το ίδιο μοτίβο εμφανίζεται και στο Q4, όπου 4 πολλαπλασιαστές και 3 προσθέσεις δίνουν 7 DSP αντί για τα 4 του HLS. Αντίθετα, στο Q1Γ, όπου οι προσθέσεις είναι κινητής υποδιαστολής, τα DSP του Vivado συμπίπτουν με του HLS (224).
+
+Το timing slack στα 100~MHz μειώθηκε από 4.52 σε 1.67~ns. Όμως οι αριθμητικές μονάδες είναι πλέον ακέραιες των 12~bit και όχι float των 32~bit, και αυτό το εκμεταλλευόμαστε στο ερώτημα 4 για να ανεβάσουμε το ρολόι.
 
 % =============================================================================
 \section{Ερώτημα 3: Βελτιστοποίηση του Host Compiler (-O1, -O2, -O3)}
 % =============================================================================
 
-Για τον βελτιστοποιημένο accelerator (Q2) ξαναχτίσαμε μόνο την εφαρμογή του host με \texttt{-O1}, \texttt{-O2}, \texttt{-O3} (ίδιο bitstream). Επαναλάβαμε το ίδιο και για το design του ερωτήματος 4.
+Κρατώντας το ίδιο bitstream του Q2, ξαναχτίσαμε μόνο την εφαρμογή του host με \texttt{-O1}, \texttt{-O2} και \texttt{-O3}. Κάναμε το ίδιο και για το design του ερωτήματος 4.
 
 \begin{table}[H]
     \centering
@@ -402,27 +405,29 @@ Correct = 1024, Score = 1.000000
     \label{fig:q3}
 \end{figure}
 
-\textbf{Ο accelerator εξακολουθεί να κερδίζει σε όλα τα επίπεδα}, αλλά με -O3 το περιθώριο του Q2 πέφτει στο 1.28$\times$. Ο χρόνος του hardware μένει σταθερός, γιατί ούτε ο accelerator ούτε ο κώδικας που τον οδηγεί (cache maintenance και driver, μεταγλωττισμένα στο BSP με δικές τους ρυθμίσεις) επηρεάζονται από το \texttt{-O} της εφαρμογής. Για να εξηγήσουμε τη βελτίωση του λογισμικού εξετάσαμε τον κώδικα που παράγει ο compiler (\texttt{aarch64-none-elf-objdump -d}) σε συνδυασμό με τη μικροαρχιτεκτονική του Cortex-A53: ARMv8-A, \textbf{in-order} pipeline 8 σταδίων με \textbf{dual issue}, μονάδα FP/NEON με latency $\sim$4 κύκλων για \texttt{fadd}/\texttt{fmul}, 32~KB L1 D-cache, 128-bit Advanced SIMD (NEON, 4 floats ανά εντολή) και, στην AUP-ZU3, ρολόι \textbf{1.2~GHz} (\texttt{ACPU\_CTRL} του board preset).
+\textbf{Ο accelerator κερδίζει σε όλα τα επίπεδα}, αλλά με -O3 το περιθώριο του Q2 πέφτει στο 1.28$\times$. Ο χρόνος του hardware δεν αλλάζει, και αυτό είναι αναμενόμενο: ούτε ο accelerator ούτε ο κώδικας που τον οδηγεί επηρεάζονται από το \texttt{-O} της εφαρμογής, αφού η διαχείριση της cache και ο driver μεταγλωττίζονται μέσα στο BSP με δικές τους ρυθμίσεις.
+
+Για να καταλάβουμε από πού έρχεται η βελτίωση του λογισμικού, κοιτάξαμε τον κώδικα που βγάζει ο compiler (\texttt{aarch64-none-elf-objdump -d}) και τον συνδυάσαμε με όσα ξέρουμε για τον Cortex-A53. Είναι πυρήνας ARMv8-A με \textbf{in-order} pipeline 8 σταδίων και \textbf{dual issue}, δηλαδή μπορεί να ξεκινά δύο εντολές ανά κύκλο αλλά δεν αλλάζει τη σειρά τους. Τα \texttt{fadd}/\texttt{fmul} έχουν latency περίπου 4 κύκλων, η L1 D-cache είναι 32~KB, και η μονάδα NEON δουλεύει με διανύσματα 128~bit, δηλαδή 4 floats ανά εντολή. Στην AUP-ZU3 τρέχει στα \textbf{1.2~GHz}, σύμφωνα με τη ρύθμιση \texttt{ACPU\_CTRL} του board preset. Ανά επίπεδο:
 
 \begin{itemize}
-    \item \textbf{-O0 (50.6 κύκλοι/στοιχείο):} κάθε μεταβλητή (\texttt{i}, \texttt{j}, \texttt{sum}, \texttt{diff}, οι δείκτες) ζει στη στοίβα: σε κάθε επανάληψη υπάρχουν $\sim$15 \texttt{ldr} και 12 \texttt{str}, και οι διευθύνσεις υπολογίζονται από την αρχή με \texttt{lsl}/\texttt{add}. Κάθε πράξη περιμένει την αποθήκευση και επαναφόρτωση του αποτελέσματος της προηγούμενης, οπότε ο in-order πυρήνας σταματά συνεχώς (load-use stalls) και το dual issue δεν αξιοποιείται.
-    \item \textbf{-O1 (14.9 κύκλοι, 3.4$\times$):} register allocation: \texttt{sum} και δείκτες σε καταχωρητές, ο βρόχος γίνεται 2 \texttt{ldr} + \texttt{fsub} + \texttt{fmul} + \texttt{fadd} + αύξηση/σύγκριση, η συνάρτηση γίνεται inline και η \texttt{sqrtf} γίνεται η εντολή \texttt{fsqrt}. Επειδή όμως ο A53 είναι in-order, η αλυσίδα \texttt{ldr}$\to$\texttt{fsub}$\to$\texttt{fmul}$\to$\texttt{fadd} ($\sim$3+4+4+4 κύκλοι) εκτελείται χωρίς επικάλυψη μεταξύ επαναλήψεων: $\approx$15 κύκλοι ανά στοιχείο, ακριβώς όσο μετρήθηκε.
-    \item \textbf{-O2 (7.8 κύκλοι, 1.9$\times$):} ο GCC (από την έκδοση 12) ενεργοποιεί στο -O2 vectorization με φθηνό μοντέλο κόστους. Το εσωτερικό loop διαβάζει 4 floats με μία \texttt{ldr q} και κάνει \texttt{fsub}/\texttt{fmul} στα 4 με μία εντολή NEON (\texttt{v.4s}). Οι 4 προσθέσεις στο \texttt{sum} όμως μένουν σειριακές (4 βαθμωτά \texttt{fadd}), γιατί χωρίς \texttt{-ffast-math} ο compiler πρέπει να διατηρήσει τη σειρά των προσθέσεων της IEEE 754. Ο instruction scheduler επίσης τοποθετεί τις εντολές ώστε να κρύβει latencies στο in-order pipeline.
-    \item \textbf{-O3 (5.0 κύκλοι, 1.56$\times$):} το εσωτερικό loop ξεδιπλώνεται πλήρως (32 στοιχεία = 8 εντολές NEON), η γραμμή της ταινίας 0 φορτώνεται μία φορά και μένει σε καταχωρητές NEON για όλες τις ταινίες, και οι αφαιρέσεις/πολλαπλασιασμοί της επόμενης ομάδας εκτελούνται ανάμεσα στις προσθέσεις (dual issue). Μένει η \textbf{σειριακή αλυσίδα των 32 \texttt{fadd}}: $32 \times 4 = 128$ κύκλοι ανά ταινία είναι το κάτω όριο ($\approx$109\us), και μετρήσαμε 161 κύκλους (137\us), δηλαδή το 80\% του ορίου. Περισσότερη ταχύτητα θα απαιτούσε αναδιάταξη των προσθέσεων (\texttt{-ffast-math}, πολλαπλοί accumulators), που αλλάζει το αποτέλεσμα στο τελευταίο bit.
+    \item \textbf{-O0 (50.6 κύκλοι ανά στοιχείο).} Όλες οι μεταβλητές (\texttt{i}, \texttt{j}, \texttt{sum}, \texttt{diff} και οι δείκτες) ζουν στη στοίβα. Σε κάθε επανάληψη γίνονται περίπου 15 \texttt{ldr} και 12 \texttt{str}, και οι διευθύνσεις υπολογίζονται κάθε φορά από την αρχή με \texttt{lsl}/\texttt{add}. Κάθε πράξη πρέπει να περιμένει να γραφτεί και να ξαναδιαβαστεί από τη μνήμη το αποτέλεσμα της προηγούμενης, οπότε ο in-order πυρήνας σταματά συνέχεια (load-use stalls) και το dual issue μένει αναξιοποίητο.
+    \item \textbf{-O1 (14.9 κύκλοι, 3.4 φορές ταχύτερο).} Το \texttt{sum} και οι δείκτες μπαίνουν σε καταχωρητές, η συνάρτηση γίνεται inline και η \texttt{sqrtf} γίνεται μια εντολή \texttt{fsqrt}. Ο βρόχος μένει με δύο \texttt{ldr}, ένα \texttt{fsub}, ένα \texttt{fmul}, ένα \texttt{fadd} και την αύξηση με τη σύγκριση. Επειδή όμως ο A53 είναι in-order, η αλυσίδα \texttt{ldr}$\to$\texttt{fsub}$\to$\texttt{fmul}$\to$\texttt{fadd} (περίπου 3+4+4+4 κύκλοι) δεν επικαλύπτεται με την επόμενη επανάληψη. Αυτό δίνει περίπου 15 κύκλους ανά στοιχείο, ακριβώς όσο μετρήσαμε.
+    \item \textbf{-O2 (7.8 κύκλοι, 1.9 φορές ταχύτερο).} Από την έκδοση 12, ο GCC κάνει vectorization ήδη στο -O2, με πιο συντηρητικό μοντέλο κόστους. Το εσωτερικό loop διαβάζει 4 floats με ένα \texttt{ldr q} και κάνει την αφαίρεση και τον πολλαπλασιασμό και στα 4 με μία εντολή NEON (\texttt{v.4s}). Οι 4 προσθέσεις στο \texttt{sum} όμως μένουν σειριακές (4 βαθμωτά \texttt{fadd}), γιατί χωρίς \texttt{-ffast-math} ο compiler πρέπει να κρατήσει τη σειρά των προσθέσεων που ορίζει το IEEE 754. Επιπλέον, ο instruction scheduler βάζει τις εντολές σε σειρά που κρύβει όσο γίνεται τις latencies του in-order pipeline.
+    \item \textbf{-O3 (5.0 κύκλοι, 1.56 φορές ταχύτερο).} Το εσωτερικό loop ξεδιπλώνεται ολόκληρο (32 στοιχεία, δηλαδή 8 εντολές NEON). Η γραμμή της ταινίας 0 φορτώνεται μία φορά και μένει σε καταχωρητές NEON για όλες τις ταινίες, και οι αφαιρέσεις και οι πολλαπλασιασμοί της επόμενης ομάδας γίνονται ανάμεσα στις προσθέσεις, χάρη στο dual issue. Αυτό που μένει είναι η \textbf{σειριακή αλυσίδα των 32 \texttt{fadd}}. Με 4 κύκλους η καθεμία, το κάτω όριο είναι $32 \times 4 = 128$ κύκλοι ανά ταινία (περίπου 109\us). Μετρήσαμε 161 κύκλους (137\us), δηλαδή είμαστε στο 80\% του ορίου. Για να πάμε πιο γρήγορα θα έπρεπε να αλλάξει η σειρά των προσθέσεων (με \texttt{-ffast-math} ή με πολλούς accumulators), κάτι που αλλάζει το αποτέλεσμα στο τελευταίο bit.
 \end{itemize}
 
-\textbf{Σύγκριση των ρολογιών.} Ο A53 τρέχει στα 1.2~GHz και ο accelerator του Q2 στα 100~MHz, δηλαδή 12 φορές πιο αργό ρολόι. Ο accelerator κερδίζει γιατί σε κάθε κύκλο επεξεργάζεται 32 στοιχεία (ολόκληρη ταινία) αντί για 1/5 του στοιχείου, άρα έχει $\sim$160$\times$ υψηλότερο throughput υπολογισμού ανά κύκλο. Στην πράξη όμως ο χρόνος του καθορίζεται από τη μεταφορά των 128~KB (8.192 beats των 128~bit στα 100~MHz = 82\us) και από το κόστος του host ($\sim$12\us). Γι' αυτό, όσο βελτιώνεται το λογισμικό, το speedup μειώνεται: με -O3 ο ARM (137\us) πλησιάζει το όριο της μνήμης του accelerator. Αυτό οδηγεί στο ερώτημα 4: για μεγαλύτερο περιθώριο πρέπει να επιταχυνθεί η μεταφορά δεδομένων και όχι ο υπολογισμός.
+\textbf{Τι σημαίνουν τα δύο ρολόγια.} Ο A53 τρέχει στα 1.2~GHz και ο accelerator του Q2 στα 100~MHz, δώδεκα φορές πιο αργά. Ο accelerator κερδίζει επειδή σε κάθε κύκλο επεξεργάζεται 32 στοιχεία (μια ολόκληρη ταινία), ενώ ο ARM ακόμη και με -O3 χρειάζεται 5 κύκλους για ένα στοιχείο. Ανά κύκλο λοιπόν ο accelerator υπολογίζει περίπου 160 φορές περισσότερα. Στην πράξη όμως τον χρόνο του τον ορίζουν η μεταφορά των 128~KB (8.192 beats των 128~bit στα 100~MHz, δηλαδή 82\us) και το κόστος του host (περίπου 12\us). Γι' αυτό το speedup μικραίνει όσο βελτιώνεται το λογισμικό: με -O3 ο ARM (137\us) έχει πλησιάσει το όριο που βάζει η μνήμη στον accelerator. Από εδώ ξεκινά το ερώτημα 4: για να ανοίξει ξανά η διαφορά, πρέπει να επιταχυνθεί η μεταφορά των δεδομένων και όχι ο υπολογισμός.
 
 % =============================================================================
 \section{Ερώτημα 4: Επιτάχυνση με Αλλαγή Αρχιτεκτονικής και Ρολογιού}
 % =============================================================================
 
-Από τα παραπάνω, μετά τα directives και την ap\_fixed ο accelerator είναι \textbf{memory bound} (85\% των κύκλων είναι η φόρτωση) και τρέχει στα 100~MHz, ενώ το design του Q2 έχει αρκετό περιθώριο timing. Το πρόβλημα είναι η ταχύτητα, οπότε στο \texttt{q4/src/calcDist.cpp} αλλάξαμε τρία πράγματα:
+Μετά τα directives και το ap\_fixed, ο accelerator είναι \textbf{memory bound} (το 85\% των κύκλων είναι η φόρτωση) και τρέχει στα 100~MHz, ενώ το design του Q2 έχει αρκετό περιθώριο στο timing. Αφού το ζητούμενο είναι η ταχύτητα, στο \texttt{q4/src/calcDist.cpp} αλλάξαμε τρία πράγματα:
 
 \begin{enumerate}
-    \item \textbf{Streaming αντί για buffer.} Ο αρχικός κώδικας φέρνει πρώτα \emph{όλα} τα δεδομένα στο BRAM και μετά υπολογίζει, οπότε φόρτωση και υπολογισμός δεν επικαλύπτονται. Στη νέα αρχιτεκτονική διαβάζεται πρώτα μόνο η γραμμή της ταινίας 0 (8 beats) και μετά, σε ένα ενιαίο pipelined loop (\texttt{STREAM\_DISTS}, II=1, 8.192 επαναλήψεις), κάθε beat των 128~bit (4 αξιολογήσεις) περνά κατευθείαν σε 4 μονάδες $|a-b|^2$ και προστίθεται στο τρέχον άθροισμα της ταινίας, στο 8ο beat κάθε ταινίας υπολογίζεται η ρίζα. Ο buffer του 1~Mbit καταργείται εντελώς.
-    \item \textbf{Ακριβής σταθερή υποδιαστολή \texttt{ap\_ufixed<12,10>}} του Q2: η ανάδραση του αθροίσματος είναι μια ακέραια πρόσθεση 12~bit (ένας κύκλος), οπότε το II=1 επιτυγχάνεται παρά τη loop-carried dependency (κάτι αδύνατο με float).
-    \item \textbf{Ρολόι 250~MHz} (\texttt{clock=4ns} στο HLS, PL0 = 250~MHz στο MPSoC: IOPLL 1500~MHz / 6). Τα σύντομα μονοπάτια της σταθερής υποδιαστολής το επιτρέπουν (εκτιμώμενο Fmax 342~MHz από το HLS).
+    \item \textbf{Streaming αντί για buffer.} Ο αρχικός κώδικας φέρνει πρώτα \emph{όλα} τα δεδομένα στη BRAM και μόνο μετά αρχίζει να υπολογίζει, οπότε φόρτωση και υπολογισμός δεν τρέχουν ποτέ μαζί. Στη νέα αρχιτεκτονική διαβάζουμε πρώτα μόνο τη γραμμή της ταινίας 0 (8 beats). Μετά, σε ένα ενιαίο pipelined loop (\texttt{STREAM\_DISTS}, II=1, 8.192 επαναλήψεις), κάθε beat των 128~bit (4 αξιολογήσεις) πηγαίνει κατευθείαν σε 4 μονάδες που υπολογίζουν το $|a-b|^2$, και το αποτέλεσμα προστίθεται στο άθροισμα της τρέχουσας ταινίας. Στο 8ο beat κάθε ταινίας υπολογίζεται η ρίζα. Έτσι ο buffer του 1~Mbit δεν χρειάζεται καθόλου.
+    \item \textbf{Ο ακριβής τύπος σταθερής υποδιαστολής του Q2, \texttt{ap\_ufixed<12,10>}.} Η ανάδραση του αθροίσματος είναι πλέον μια ακέραια πρόσθεση 12~bit που χωρά σε έναν κύκλο, οπότε πετυχαίνουμε II=1 παρά την εξάρτηση από επανάληψη σε επανάληψη, κάτι που με float δεν γίνεται.
+    \item \textbf{Ρολόι 250~MHz} (\texttt{clock=4ns} στο HLS και PL0 = 250~MHz στο MPSoC, από το IOPLL των 1500~MHz διά 6). Τα μονοπάτια της σταθερής υποδιαστολής είναι αρκετά σύντομα για να το αντέξουν, με το HLS να εκτιμά Fmax 342~MHz.
 \end{enumerate}
 
 \begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
@@ -442,7 +447,7 @@ STREAM_DISTS:
     }
 \end{Verbatim}
 
-Η διεπαφή και η υπογραφή της συνάρτησης δεν άλλαξαν, οπότε ο host κώδικας είναι ο ίδιος. Αποτελέσματα:
+Η διεπαφή και η υπογραφή της συνάρτησης έμειναν ίδιες, οπότε ο host δεν χρειάστηκε καμία αλλαγή. Τα αποτελέσματα:
 
 \begin{table}[H]
     \centering
@@ -458,7 +463,7 @@ STREAM_DISTS:
     \label{tab:q4}
 \end{table}
 
-Το bitstream πέρασε το timing στα 250~MHz (WNS $= +0.41$~ns, \texttt{results/hw/q4\_timing.rpt}). Στην πλακέτα (\texttt{results/board/q4\_O0.txt}):
+Το bitstream πέρασε το timing στα 250~MHz, με μικρό αλλά θετικό περιθώριο (WNS $= +0.41$~ns, \texttt{results/hw/q4\_timing.rpt}). Στην πλακέτα (\texttt{results/board/q4\_O0.txt}):
 
 \begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
 SW total: 1415503.2 us  (1382.33 us per call)
@@ -468,12 +473,12 @@ Correct = 1024, Score = 1.000000
 \end{Verbatim}
 
 \begin{itemize}
-    \item \textbf{Speedup 30.05$\times$} έναντι 12.90$\times$ του Q2: ο χρόνος ανά κλήση πέφτει από 107.2 σε 46.0\us (2.33$\times$). Ο ίδιος ο accelerator γίνεται 2.8$\times$ ταχύτερος (95.6 $\to$ 34.1\us): 1.12$\times$ από την επικάλυψη φόρτωσης/υπολογισμού (9.556 $\to$ 8.535 κύκλοι) και 2.5$\times$ από το ρολόι. Το συνολικό κέρδος είναι μικρότερο λόγω του σταθερού κόστους του host ($\sim$12\us).
-    \item \textbf{Και πόροι λιγότεροι:} ο buffer καταργήθηκε, BRAM 44 $\to$ 12 (μένουν οι FIFOs του AXI και ο buffer εξόδου) και DSP 32 $\to$ 4, γιατί πλέον υπάρχουν 4 και όχι 32 αριθμητικές μονάδες (ο ρυθμός είναι πάντως ίδιος, ένα beat ανά κύκλο, όσο επιτρέπει η μνήμη). Μετά το implementation όλο το design πιάνει 5.220 LUT, 6.902 FF, 4 BRAM tiles και 7 DSP.
-    \item Με -O3 στον host ο accelerator του Q4 είναι ακόμη \textbf{3$\times$} ταχύτερος (Πίνακας~\ref{tab:q3}).
+    \item \textbf{Speedup 30.05$\times$}, έναντι 12.90$\times$ του Q2. Ο χρόνος ανά κλήση πέφτει από 107.2 σε 46.0\us, δηλαδή 2.33 φορές. Ο ίδιος ο accelerator γίνεται 2.8 φορές ταχύτερος (από 95.6 σε 34.1\us): 1.12 φορές κερδίζουμε επειδή η φόρτωση και ο υπολογισμός πλέον επικαλύπτονται (από 9.556 σε 8.535 κύκλους), και 2.5 φορές από το ρολόι. Το συνολικό κέρδος είναι μικρότερο, γιατί το σταθερό κόστος του host (περίπου 12\us) δεν αλλάζει.
+    \item \textbf{Χρειάζεται και λιγότερους πόρους.} Χωρίς τον buffer, τα BRAM πέφτουν από 44 σε 12 (μένουν οι FIFOs του AXI και ο buffer της εξόδου). Τα DSP πέφτουν από 32 σε 4, γιατί τώρα υπάρχουν 4 αριθμητικές μονάδες αντί για 32. Ο ρυθμός μένει ο ίδιος, ένα beat ανά κύκλο, όσο δηλαδή επιτρέπει η μνήμη. Μετά το implementation, όλο το design πιάνει 5.220 LUT, 6.902 FF, 4 BRAM tiles και 7 DSP.
+    \item Ακόμη και με -O3 στον host, ο accelerator του Q4 είναι \textbf{τρεις φορές} ταχύτερος (Πίνακας~\ref{tab:q3}).
 \end{itemize}
 
-\textbf{Περαιτέρω βελτιώσεις (δεν υλοποιήθηκαν).} Από τα 46\us, τα $\sim$12\us είναι πλέον κόστος του host (26\%): ο \texttt{main.cpp} κάνει flush των 128~KB της εισόδου σε κάθε κλήση, παρότι τα δεδομένα δεν αλλάζουν, οπότε ένα flush στην αρχή θα έδινε $\sim$35\us. Από την πλευρά του PL, το όριο είναι το εύρος ζώνης μιας θύρας 128~bit (4~GB/s στα 250~MHz), θα μπορούσαν να χρησιμοποιηθούν παράλληλα περισσότερες θύρες HP (HP0--HP3, ένα \texttt{m\_axi} bundle ανά θύρα για διαφορετικό τμήμα των ταινιών), ή να σταλούν οι αξιολογήσεις συμπιεσμένες (11 δυνατές τιμές χωρούν σε 4~bit, 8$\times$ λιγότερα δεδομένα από τα floats). Και τα δύο όμως απαιτούν αλλαγή του host κώδικα ή της υπογραφής της συνάρτησης.
+\textbf{Τι θα μπορούσε να γίνει ακόμη (δεν το υλοποιήσαμε).} Από τα 46\us, περίπου 12\us (26\%) είναι πλέον κόστος του host. Ο \texttt{main.cpp} κάνει flush τα 128~KB της εισόδου σε κάθε κλήση, παρότι τα δεδομένα δεν αλλάζουν, οπότε με ένα μόνο flush στην αρχή θα πέφταμε γύρω στα 35\us. Από την πλευρά του PL, το όριο είναι πλέον το εύρος ζώνης μίας θύρας 128~bit, 4~GB/s στα 250~MHz. Θα μπορούσαμε να χρησιμοποιήσουμε παράλληλα περισσότερες θύρες HP (HP0--HP3, με ένα \texttt{m\_axi} bundle ανά θύρα, το καθένα για διαφορετικό κομμάτι των ταινιών). Ή θα μπορούσαμε να στέλνουμε τις αξιολογήσεις συμπιεσμένες: οι 11 δυνατές τιμές χωρούν σε 4~bit, δηλαδή 8 φορές λιγότερα δεδομένα από τα floats. Και οι δύο λύσεις όμως θέλουν αλλαγές στον host ή στην υπογραφή της συνάρτησης.
 
 % =============================================================================
 \section{Συνολικά Αποτελέσματα στην Πλακέτα}
@@ -496,19 +501,19 @@ Correct = 1024, Score = 1.000000
     \label{tab:summary}
 \end{table}
 
-Η διαφορά μεταξύ μέτρησης και εκτίμησης του HLS είναι σταθερή, \textbf{$\approx$11.7\us} για όλα τα designs και ανεξάρτητη από το ρολόι του PL. Πρόκειται για το κόστος του host ανά κλήση: \texttt{Xil\_DCacheFlushRange} των 128~KB της εισόδου (2.048 cache lines των 64~B) και των 4~KB της εξόδου, οι εγγραφές των διευθύνσεων και του start στο AXI-Lite, το polling του \texttt{ap\_done} και το \texttt{Xil\_DCacheInvalidateRange} της εξόδου. Άρα οι εκτιμήσεις του HLS για τον ίδιο τον accelerator επιβεβαιώνονται με ακρίβεια μερικών κύκλων. Ο χρόνος του λογισμικού ήταν ίδιος σε όλες τις εκτελέσεις (1382.31--1382.35\us), οπότε μία εκτέλεση των 1024 κλήσεων ανά περίπτωση είναι αξιόπιστη.
+Ένα ενδιαφέρον εύρημα είναι ότι η μέτρηση απέχει από την εκτίμηση του HLS κατά \textbf{περίπου 11.7\us} σε όλα τα designs, ανεξάρτητα από το ρολόι του PL. Αυτό είναι το κόστος του host σε κάθε κλήση: το \texttt{Xil\_DCacheFlushRange} για τα 128~KB της εισόδου (2.048 cache lines των 64~B) και τα 4~KB της εξόδου, οι εγγραφές των διευθύνσεων και του start στο AXI-Lite, το polling του \texttt{ap\_done} και το \texttt{Xil\_DCacheInvalidateRange} της εξόδου. Αν το αφαιρέσουμε, οι εκτιμήσεις του HLS για τον ίδιο τον accelerator επιβεβαιώνονται με απόκλιση μερικών κύκλων. Ο χρόνος του λογισμικού βγήκε ίδιος σε όλες τις εκτελέσεις (1382.31--1382.35\us), οπότε μία εκτέλεση των 1024 κλήσεων για κάθε περίπτωση αρκεί για αξιόπιστα αποτελέσματα.
 
 % =============================================================================
 \section{Παραδοτέα}
 % =============================================================================
 
-Όλα βρίσκονται στο \texttt{lab/Lab5/} του αποθετηρίου.
+Όλα τα αρχεία βρίσκονται στο \texttt{lab/Lab5/} του αποθετηρίου:
 \begin{itemize}
-    \item \textbf{\texttt{calcDist.cpp} και \texttt{calcDist.h} ανά ερώτημα:} \texttt{q1\_baseline/src/} (1Α/1Β), \texttt{q1\_optimized/src/} (1Γ), \texttt{q2\_fixed/src/} (2, και 3 με το ίδιο bitstream), \texttt{q4/src/} (4). Σε κάθε φάκελο υπάρχουν και το \texttt{hls\_config.cfg} και το testbench.
-    \item Directives της εξερεύνησης: \texttt{dse/*.dir}.
-    \item Reports: \texttt{results/hw/} (HLS synthesis, Vivado utilization και timing ανά design), \texttt{results/dse/}, \texttt{results/q1\_designs.csv}, \texttt{results/q2\_bits.csv}.
-    \item Έξοδοι της πλακέτας: \texttt{results/board/*.txt} (UART ανά εκτέλεση) και \texttt{results/board\_summary.csv}.
-    \item Scripts όλης της ροής: \texttt{scripts/}, οδηγίες εκτέλεσης: \texttt{LAB\_GUIDE.md}.
+    \item Τα \texttt{calcDist.cpp} και \texttt{calcDist.h} κάθε ερωτήματος, μαζί με το \texttt{hls\_config.cfg} και το testbench: \texttt{q1\_baseline/src/} για τα 1Α/1Β, \texttt{q1\_optimized/src/} για το 1Γ, \texttt{q2\_fixed/src/} για το 2 (και το 3, που χρησιμοποιεί το ίδιο bitstream) και \texttt{q4/src/} για το 4.
+    \item Τα directives της εξερεύνησης στο \texttt{dse/*.dir}.
+    \item Τα reports στο \texttt{results/hw/} (HLS synthesis, utilization και timing του Vivado για κάθε design) και στο \texttt{results/dse/}, και τα συγκεντρωτικά \texttt{results/q1\_designs.csv} και \texttt{results/q2\_bits.csv}.
+    \item Η έξοδος του UART από κάθε εκτέλεση στην πλακέτα στο \texttt{results/board/}, και όλες μαζί στο \texttt{results/board\_summary.csv}.
+    \item Τα scripts όλης της ροής στο \texttt{scripts/}, με οδηγίες στο \texttt{LAB\_GUIDE.md}.
 \end{itemize}
 
 \end{document}

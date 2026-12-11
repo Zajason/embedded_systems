@@ -1,12 +1,12 @@
 // calcDist.cpp -- hardware kernel (top function: calcDistancesHW)
 // Q4: faster than Q2 by changing the architecture and the clock, not only directives.
 //
-// After Q1C/Q2 the kernel is limited by memory, not by arithmetic: of ~9.7k cycles,
+// After Q1C/Q2 the kernel is limited by memory, not by arithmetic: of ~9.6k cycles,
 // 8192 are the load of 128 KB through one 128-bit AXI port, and the distance loop only
 // starts after the whole 1 Mbit buffer is full. Q4 therefore:
 //   1. Streams: each 128-bit beat (4 ratings) goes straight into the distance datapath,
 //      so loading and computing overlap and the 32x1024 on-chip buffer disappears
-//      (no BRAM for data, ~8.2k cycles instead of ~9.7k).
+//      (no BRAM for data, 8,535 cycles instead of 9,556 for Q2).
 //   2. Keeps the exact 12-bit fixed-point datapath of Q2 (short, fast adders: it closes
 //      timing at a much higher clock than the float version).
 //   3. Runs at 250 MHz (clock=4ns in hls_config.cfg, PL0 = 250 MHz in Vivado) instead of
