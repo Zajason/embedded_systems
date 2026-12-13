@@ -17,7 +17,7 @@ lab/Lab5/
 ├── scripts/         build + run automation (see LAB_GUIDE.md section 7)
 ├── results/         synthesis/implementation reports, CSVs, board UART output
 ├── build/           generated (git-ignored); Vivado/Vitis work in C:\l5 (short paths)
-└── report/          final report lab5_report.pdf, and lab5_report.tex (LaTeX draft)
+└── report/          final report lab5_report.pdf and its LaTeX source lab5_report.tex
 ```
 
 ## Where each question is answered in the code
