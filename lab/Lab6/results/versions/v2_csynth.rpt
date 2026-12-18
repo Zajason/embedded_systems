@@ -1,0 +1,1061 @@
+
+
+================================================================
+== Synthesis Summary Report of 'forward_propagation'
+================================================================
++ General Information: 
+    * Date:           Fri Dec 18 07:16:50 2026
+    * Version:        2026.2 (Build 6713330 on Nov  6 2026)
+    * Project:        hls
+    * Solution:       hls (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xczu3eg-sfvc784-2-e
+    
+
+* Performance & Resource Estimates: 
++-----------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+-----------+-----------+------------+-------------+-----+
+|                 Modules                 | Issue|               | Iteration|         | Trip |          |       Latency       |      |           |           |            |             |     |
+|                 & Loops                 | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack|   BRAM    |    DSP    |     FF     |     LUT     | URAM|
++-----------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+-----------+-----------+------------+-------------+-----+
+|+ forward_propagation                    |     -|              -|         -|      377|     -|        no|      376|  3.760e+03|  0.00|  119 (27%)|  130 (36%)|   6148 (4%)|  22070 (31%)|    -|
+| + forward_propagation_Pipeline_layer_1  |     -|              -|         -|      104|     -|       yes|      103|  1.030e+03|  0.00|   60 (13%)|          -|  1236 (~0%)|  15267 (21%)|    -|
+|  o layer_1                              |     -|              -|         5|        1|    98|       yes|      101|  1.010e+03|  7.30|          -|          -|           -|            -|    -|
+| + forward_propagation_Pipeline_layer_2  |     -|              -|         -|       53|     -|       yes|       52|    520.000|  0.26|          -|    30 (8%)|   1626 (1%)|    1240 (1%)|    -|
+|  o layer_2                              |     -|              -|         2|        1|    50|       yes|       50|    500.000|  7.30|          -|          -|           -|            -|    -|
+| + forward_propagation_Pipeline_layer_3  |     -|              -|         -|      202|     -|       yes|      201|  2.010e+03|  0.00|   51 (11%)|  100 (27%)|   1615 (1%)|    3603 (5%)|    -|
+|  o layer_3                              |     -|              -|         5|        1|   196|       yes|      199|  1.990e+03|  7.30|          -|          -|           -|            -|    -|
++-----------------------------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+-----------+-----------+------------+-------------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* M_AXI
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| Interface  | Read/Write | Data Width | Address Width | Latency | Offset | Offset Interfaces | Register | Max Widen | Max Read     | Max Write    | Num Read    | Num Write   | Resource Estimate |
+|            |            | (SW->HW)   |               |         |        |                   |          | Bitwidth  | Burst Length | Burst Length | Outstanding | Outstanding |                   |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| m_axi_gmem | READ_WRITE | 32 -> 128  | 64            | 0       | slave  | s_axi_control     | 0        | 128       | 16           | 16           | 16          | 16          | BRAM=8            |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+
+* S_AXILITE Interfaces
++---------------+------------+---------------+--------+----------+----------------+
+| Interface     | Data Width | Address Width | Offset | Register | Data Interface |
++---------------+------------+---------------+--------+----------+----------------+
+| s_axi_control | 32         | 6             | 16     | 0        | m_axi_gmem     |
++---------------+------------+---------------+--------+----------+----------------+
+
+* S_AXILITE Registers
++---------------+----------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| Interface     | Register | Offset | Width | Access | Description                      | Bit Fields                                                           |
++---------------+----------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| s_axi_control | CTRL     | 0x00   | 32    | RW     | Control signals                  | 0=AP_START 1=AP_DONE 2=AP_IDLE 3=AP_READY 7=AUTO_RESTART 9=INTERRUPT |
+| s_axi_control | GIER     | 0x04   | 32    | RW     | Global Interrupt Enable Register | 0=Enable                                                             |
+| s_axi_control | IP_IER   | 0x08   | 32    | RW     | IP Interrupt Enable Register     | 0=CHAN0_INT_EN 1=CHAN1_INT_EN                                        |
+| s_axi_control | IP_ISR   | 0x0c   | 32    | RW     | IP Interrupt Status Register     | 0=CHAN0_INT_ST 1=CHAN1_INT_ST                                        |
+| s_axi_control | x_1      | 0x10   | 32    | W      | Data signal of x                 |                                                                      |
+| s_axi_control | x_2      | 0x14   | 32    | W      | Data signal of x                 |                                                                      |
+| s_axi_control | y_1      | 0x1c   | 32    | W      | Data signal of y                 |                                                                      |
+| s_axi_control | y_2      | 0x20   | 32    | W      | Data signal of y                 |                                                                      |
++---------------+----------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------+
+| Interface | Type       | Ports     |
++-----------+------------+-----------+
+| ap_clk    | clock      | ap_clk    |
+| ap_rst_n  | reset      | ap_rst_n  |
+| interrupt | interrupt  | interrupt |
+| ap_ctrl   | ap_ctrl_hs |           |
++-----------+------------+-----------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+---------------+
+| Argument | Direction | Datatype      |
++----------+-----------+---------------+
+| x        | inout     | float const * |
+| y        | inout     | float*        |
++----------+-----------+---------------+
+
+* SW-to-HW Mapping
++----------+---------------+-----------+----------+-------------------------------+
+| Argument | HW Interface  | HW Type   | HW Usage | HW Info                       |
++----------+---------------+-----------+----------+-------------------------------+
+| x        | m_axi_gmem    | interface |          | channel=0                     |
+| x        | s_axi_control | register  | offset   | name=x_1 offset=0x10 range=32 |
+| x        | s_axi_control | register  | offset   | name=x_2 offset=0x14 range=32 |
+| y        | m_axi_gmem    | interface |          | channel=0                     |
+| y        | s_axi_control | register  | offset   | name=y_1 offset=0x1c range=32 |
+| y        | s_axi_control | register  | offset   | name=y_2 offset=0x20 range=32 |
++----------+---------------+-----------+----------+-------------------------------+
+
+
+================================================================
+== M_AXI Burst Information
+================================================================
+ Note: All burst requests might be further partitioned into multiple requests during RTL generation based on max_read_burst_length or max_write_burst_length settings.
+
+* Inferred Burst Summary
++--------------+-----------+--------+-------+---------+-------------------------+
+| HW Interface | Direction | Length | Width | Loop    | Loop Location           |
++--------------+-----------+--------+-------+---------+-------------------------+
+| m_axi_gmem   | read      | 98     | 128   | layer_1 | ../src/network.cpp:65:2 |
+| m_axi_gmem   | write     | 98     | 128   |         |                         |
++--------------+-----------+--------+-------+---------+-------------------------+
+
+* All M_AXI Variable Accesses
++--------------+----------+--------------------------+-----------+--------------+--------+---------+-------------------------+------------+----------------------------------------------------------------------------------------------------------+
+| HW Interface | Variable | Access Location          | Direction | Burst Status | Length | Loop    | Loop Location           | Resolution | Problem                                                                                                  |
++--------------+----------+--------------------------+-----------+--------------+--------+---------+-------------------------+------------+----------------------------------------------------------------------------------------------------------+
+| m_axi_gmem   | x        | ../src/network.cpp:65:2  | read      | Widen Fail   |        | layer_1 | ../src/network.cpp:65:2 | 214-353    | Could not widen since type i128 size is greater than or equal to the max_widen_bitwidth threshold of 128 |
+| m_axi_gmem   | x        | ../src/network.cpp:68:23 | read      | Widened      | 98     | layer_1 | ../src/network.cpp:65:2 |            |                                                                                                          |
+| m_axi_gmem   | x        | ../src/network.cpp:68:23 | read      | Inferred     | 392    | layer_1 | ../src/network.cpp:65:2 |            |                                                                                                          |
+| m_axi_gmem   | y        | ../src/network.cpp:96:2  | write     | Widened      | 98     | layer_3 | ../src/network.cpp:96:2 |            |                                                                                                          |
+| m_axi_gmem   | y        | ../src/network.cpp:105:8 | write     | Widened      | 196    | layer_3 | ../src/network.cpp:96:2 |            |                                                                                                          |
+| m_axi_gmem   | y        | ../src/network.cpp:105:8 | write     | Inferred     | 392    | layer_3 | ../src/network.cpp:96:2 |            |                                                                                                          |
++--------------+----------+--------------------------+-----------+--------------+--------+---------+-------------------------+------------+----------------------------------------------------------------------------------------------------------+
+
+    * Resolution URL: docs.amd.com/access/sources/dita/topic?Doc_Version=2026.2%20English&url=ug1448-hls-guidance&resourceid=XXX-YYY.html (replace XXX-YYY with column value)
+
+================================================================
+== Bind Op Report
+================================================================
++-----------------------------------------+-----+--------+----------------+-----------+------------------------+---------+
+| Name                                    | DSP | Pragma | Variable       | Op        | Impl                   | Latency |
++-----------------------------------------+-----+--------+----------------+-----------+------------------------+---------+
+| + forward_propagation                   | 130 |        |                |           |                        |         |
+|   select_ln28_fu_1411_p3                |     |        | select_ln28    | select    | auto_sel               | 0       |
+|   select_ln28_1_fu_1428_p3              |     |        | select_ln28_1  | select    | auto_sel               | 0       |
+|   select_ln28_2_fu_1445_p3              |     |        | select_ln28_2  | select    | auto_sel               | 0       |
+|   select_ln28_3_fu_1462_p3              |     |        | select_ln28_3  | select    | auto_sel               | 0       |
+|   select_ln28_4_fu_1479_p3              |     |        | select_ln28_4  | select    | auto_sel               | 0       |
+|   select_ln28_5_fu_1496_p3              |     |        | select_ln28_5  | select    | auto_sel               | 0       |
+|   select_ln28_6_fu_1513_p3              |     |        | select_ln28_6  | select    | auto_sel               | 0       |
+|   select_ln28_7_fu_1530_p3              |     |        | select_ln28_7  | select    | auto_sel               | 0       |
+|   select_ln28_8_fu_1547_p3              |     |        | select_ln28_8  | select    | auto_sel               | 0       |
+|   select_ln28_9_fu_1564_p3              |     |        | select_ln28_9  | select    | auto_sel               | 0       |
+|   select_ln28_10_fu_1581_p3             |     |        | select_ln28_10 | select    | auto_sel               | 0       |
+|   select_ln28_11_fu_1598_p3             |     |        | select_ln28_11 | select    | auto_sel               | 0       |
+|   select_ln28_12_fu_1615_p3             |     |        | select_ln28_12 | select    | auto_sel               | 0       |
+|   select_ln28_13_fu_1632_p3             |     |        | select_ln28_13 | select    | auto_sel               | 0       |
+|   select_ln28_14_fu_1649_p3             |     |        | select_ln28_14 | select    | auto_sel               | 0       |
+|   select_ln28_15_fu_1666_p3             |     |        | select_ln28_15 | select    | auto_sel               | 0       |
+|   select_ln28_16_fu_1683_p3             |     |        | select_ln28_16 | select    | auto_sel               | 0       |
+|   select_ln28_17_fu_1700_p3             |     |        | select_ln28_17 | select    | auto_sel               | 0       |
+|   select_ln28_18_fu_1717_p3             |     |        | select_ln28_18 | select    | auto_sel               | 0       |
+|   select_ln28_19_fu_1734_p3             |     |        | select_ln28_19 | select    | auto_sel               | 0       |
+|   select_ln28_20_fu_1751_p3             |     |        | select_ln28_20 | select    | auto_sel               | 0       |
+|   select_ln28_21_fu_1768_p3             |     |        | select_ln28_21 | select    | auto_sel               | 0       |
+|   select_ln28_22_fu_1785_p3             |     |        | select_ln28_22 | select    | auto_sel               | 0       |
+|   select_ln28_23_fu_1802_p3             |     |        | select_ln28_23 | select    | auto_sel               | 0       |
+|   select_ln28_24_fu_1819_p3             |     |        | select_ln28_24 | select    | auto_sel               | 0       |
+|   select_ln28_25_fu_1836_p3             |     |        | select_ln28_25 | select    | auto_sel               | 0       |
+|   select_ln28_26_fu_1853_p3             |     |        | select_ln28_26 | select    | auto_sel               | 0       |
+|   select_ln28_27_fu_1870_p3             |     |        | select_ln28_27 | select    | auto_sel               | 0       |
+|   select_ln28_28_fu_1887_p3             |     |        | select_ln28_28 | select    | auto_sel               | 0       |
+|   select_ln28_29_fu_1904_p3             |     |        | select_ln28_29 | select    | auto_sel               | 0       |
+|  + forward_propagation_Pipeline_layer_1 | 0   |        |                |           |                        |         |
+|    icmp_ln65_fu_2191_p2                 |     |        | icmp_ln65      | setlt     | auto                   | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U1          |     |        | pf             | fpext     | auto                   | 1       |
+|    sub_ln68_fu_2381_p2                  |     |        | sub_ln68       | sub       | fabric                 | 0       |
+|    select_ln68_fu_2387_p3               |     |        | select_ln68    | select    | auto_sel               | 0       |
+|    icmp_ln68_fu_2395_p2                 |     |        | icmp_ln68      | seteq     | auto                   | 0       |
+|    sub_ln68_1_fu_2401_p2                |     |        | sub_ln68_1     | sub       | fabric                 | 0       |
+|    icmp_ln68_1_fu_2415_p2               |     |        | icmp_ln68_1    | setgt     | auto                   | 0       |
+|    add_ln68_fu_2421_p2                  |     |        | add_ln68       | add       | fabric                 | 0       |
+|    sub_ln68_2_fu_2431_p2                |     |        | sub_ln68_2     | sub       | fabric                 | 0       |
+|    select_ln68_1_fu_2437_p3             |     |        | select_ln68_1  | select    | auto_sel               | 0       |
+|    icmp_ln68_2_fu_2445_p2               |     |        | icmp_ln68_2    | seteq     | auto                   | 0       |
+|    icmp_ln68_3_fu_2455_p2               |     |        | icmp_ln68_3    | setlt     | auto                   | 0       |
+|    select_ln68_16_fu_2461_p3            |     |        | select_ln68_16 | select    | auto_sel               | 0       |
+|    ashr_ln68_fu_2473_p2                 |     |        | ashr_ln68      | ashr      | auto_pipe              | 0       |
+|    select_ln68_2_fu_2483_p3             |     |        | select_ln68_2  | select    | auto_sel               | 0       |
+|    icmp_ln68_4_fu_2491_p2               |     |        | icmp_ln68_4    | setgt     | auto                   | 0       |
+|    icmp_ln68_5_fu_2497_p2               |     |        | icmp_ln68_5    | setlt     | auto                   | 0       |
+|    shl_ln68_fu_2507_p2                  |     |        | shl_ln68       | shl       | auto_pipe              | 0       |
+|    xi_fu_2593_p8                        |     |        | select_ln68_3  | select    | auto_sel               | 0       |
+|    tmp_139_fu_2527_p2                   |     |        | add_ln68_1     | add       | fabric                 | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U5      |     |        | tmp_139        | bitselect | auto                   | 0       |
+|    cond63_i_fu_2535_p3                  |     |        | cond63_i       | select    | auto_sel               | 0       |
+|    xi_fu_2593_p6                        |     |        | add_ln68_2     | add       | fabric                 | 0       |
+|    xor_ln68_fu_2553_p2                  |     |        | xor_ln68       | xor       | auto                   | 0       |
+|    and_ln68_fu_2559_p2                  |     |        | and_ln68       | and       | auto                   | 0       |
+|    or_ln68_1_fu_2565_p2                 |     |        | or_ln68_1      | or        | auto                   | 0       |
+|    xor_ln68_1_fu_2571_p2                |     |        | xor_ln68_1     | xor       | auto                   | 0       |
+|    and_ln68_1_fu_2577_p2                |     |        | and_ln68_1     | and       | auto                   | 0       |
+|    sparsemux_9_3_10_1_1_U6              |     |        | xi             | sparsemux | onehotencoding_realdef | 0       |
+|    icmp_ln71_fu_2617_p2                 |     |        | icmp_ln71      | seteq     | auto                   | 0       |
+|    last_60_fu_3633_p3                   |     |        | last_60        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U13                |     |        | mul_ln72       | mul       | auto                   | 0       |
+|    term_240_fu_3681_p2                  |     |        | term_240       | add       | fabric                 | 0       |
+|    last_61_fu_3691_p3                   |     |        | last_61        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U14                |     |        | mul_ln72_1     | mul       | auto                   | 0       |
+|    term_241_fu_3730_p2                  |     |        | term_241       | add       | fabric                 | 0       |
+|    last_62_fu_3740_p3                   |     |        | last_62        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U15                |     |        | mul_ln72_2     | mul       | auto                   | 0       |
+|    term_242_fu_3779_p2                  |     |        | term_242       | add       | fabric                 | 0       |
+|    last_63_fu_3789_p3                   |     |        | last_63        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U16                |     |        | mul_ln72_3     | mul       | auto                   | 0       |
+|    term_243_fu_3828_p2                  |     |        | term_243       | add       | fabric                 | 0       |
+|    last_64_fu_3838_p3                   |     |        | last_64        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U17                |     |        | mul_ln72_4     | mul       | auto                   | 0       |
+|    term_244_fu_3877_p2                  |     |        | term_244       | add       | fabric                 | 0       |
+|    last_65_fu_3887_p3                   |     |        | last_65        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U18                |     |        | mul_ln72_5     | mul       | auto                   | 0       |
+|    term_246_fu_3926_p2                  |     |        | term_246       | add       | fabric                 | 0       |
+|    last_66_fu_3936_p3                   |     |        | last_66        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U19                |     |        | mul_ln72_6     | mul       | auto                   | 0       |
+|    term_248_fu_3975_p2                  |     |        | term_248       | add       | fabric                 | 0       |
+|    last_67_fu_3985_p3                   |     |        | last_67        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U20                |     |        | mul_ln72_7     | mul       | auto                   | 0       |
+|    term_250_fu_4024_p2                  |     |        | term_250       | add       | fabric                 | 0       |
+|    last_68_fu_4034_p3                   |     |        | last_68        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U21                |     |        | mul_ln72_8     | mul       | auto                   | 0       |
+|    term_252_fu_4073_p2                  |     |        | term_252       | add       | fabric                 | 0       |
+|    last_69_fu_4083_p3                   |     |        | last_69        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U22                |     |        | mul_ln72_9     | mul       | auto                   | 0       |
+|    term_254_fu_4122_p2                  |     |        | term_254       | add       | fabric                 | 0       |
+|    last_70_fu_4132_p3                   |     |        | last_70        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U23                |     |        | mul_ln72_10    | mul       | auto                   | 0       |
+|    term_256_fu_4171_p2                  |     |        | term_256       | add       | fabric                 | 0       |
+|    last_71_fu_4181_p3                   |     |        | last_71        | select    | auto_sel               | 0       |
+|    mul_7s_10s_17_1_1_U24                |     |        | mul_ln72_11    | mul       | auto                   | 0       |
+|    term_258_fu_4224_p2                  |     |        | term_258       | add       | fabric                 | 0       |
+|    last_72_fu_4234_p3                   |     |        | last_72        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U25                |     |        | mul_ln72_12    | mul       | auto                   | 0       |
+|    term_260_fu_4273_p2                  |     |        | term_260       | add       | fabric                 | 0       |
+|    last_73_fu_4283_p3                   |     |        | last_73        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U26                |     |        | mul_ln72_13    | mul       | auto                   | 0       |
+|    term_262_fu_4322_p2                  |     |        | term_262       | add       | fabric                 | 0       |
+|    last_74_fu_4332_p3                   |     |        | last_74        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U27                |     |        | mul_ln72_14    | mul       | auto                   | 0       |
+|    term_264_fu_4371_p2                  |     |        | term_264       | add       | fabric                 | 0       |
+|    last_75_fu_4381_p3                   |     |        | last_75        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U28                |     |        | mul_ln72_15    | mul       | auto                   | 0       |
+|    term_266_fu_4420_p2                  |     |        | term_266       | add       | fabric                 | 0       |
+|    last_76_fu_4430_p3                   |     |        | last_76        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U29                |     |        | mul_ln72_16    | mul       | auto                   | 0       |
+|    term_268_fu_4469_p2                  |     |        | term_268       | add       | fabric                 | 0       |
+|    last_77_fu_4479_p3                   |     |        | last_77        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U30                |     |        | mul_ln72_17    | mul       | auto                   | 0       |
+|    term_270_fu_4518_p2                  |     |        | term_270       | add       | fabric                 | 0       |
+|    last_78_fu_4528_p3                   |     |        | last_78        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U31                |     |        | mul_ln72_18    | mul       | auto                   | 0       |
+|    term_272_fu_4567_p2                  |     |        | term_272       | add       | fabric                 | 0       |
+|    last_79_fu_4577_p3                   |     |        | last_79        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U32                |     |        | mul_ln72_19    | mul       | auto                   | 0       |
+|    term_274_fu_4616_p2                  |     |        | term_274       | add       | fabric                 | 0       |
+|    last_80_fu_4626_p3                   |     |        | last_80        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U33                |     |        | mul_ln72_20    | mul       | auto                   | 0       |
+|    term_276_fu_4665_p2                  |     |        | term_276       | add       | fabric                 | 0       |
+|    last_81_fu_4675_p3                   |     |        | last_81        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U34                |     |        | mul_ln72_21    | mul       | auto                   | 0       |
+|    term_278_fu_4714_p2                  |     |        | term_278       | add       | fabric                 | 0       |
+|    last_82_fu_4724_p3                   |     |        | last_82        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U35                |     |        | mul_ln72_22    | mul       | auto                   | 0       |
+|    term_280_fu_4763_p2                  |     |        | term_280       | add       | fabric                 | 0       |
+|    last_83_fu_4773_p3                   |     |        | last_83        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U36                |     |        | mul_ln72_23    | mul       | auto                   | 0       |
+|    term_282_fu_4812_p2                  |     |        | term_282       | add       | fabric                 | 0       |
+|    last_84_fu_4822_p3                   |     |        | last_84        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U37                |     |        | mul_ln72_24    | mul       | auto                   | 0       |
+|    term_284_fu_4861_p2                  |     |        | term_284       | add       | fabric                 | 0       |
+|    last_85_fu_4871_p3                   |     |        | last_85        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U38                |     |        | mul_ln72_25    | mul       | auto                   | 0       |
+|    term_286_fu_4910_p2                  |     |        | term_286       | add       | fabric                 | 0       |
+|    last_86_fu_4920_p3                   |     |        | last_86        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U39                |     |        | mul_ln72_26    | mul       | auto                   | 0       |
+|    term_288_fu_4959_p2                  |     |        | term_288       | add       | fabric                 | 0       |
+|    last_87_fu_4969_p3                   |     |        | last_87        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U40                |     |        | mul_ln72_27    | mul       | auto                   | 0       |
+|    term_290_fu_5008_p2                  |     |        | term_290       | add       | fabric                 | 0       |
+|    last_88_fu_5018_p3                   |     |        | last_88        | select    | auto_sel               | 0       |
+|    mul_9s_10s_19_1_1_U41                |     |        | mul_ln72_28    | mul       | auto                   | 0       |
+|    term_292_fu_5057_p2                  |     |        | term_292       | add       | fabric                 | 0       |
+|    last_89_fu_5067_p3                   |     |        | last_89        | select    | auto_sel               | 0       |
+|    mul_8s_10s_18_1_1_U42                |     |        | mul_ln72_29    | mul       | auto                   | 0       |
+|    term_294_fu_5106_p2                  |     |        | term_294       | add       | fabric                 | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U2          |     |        | pf_1           | fpext     | auto                   | 1       |
+|    sub_ln68_3_fu_2666_p2                |     |        | sub_ln68_3     | sub       | fabric                 | 0       |
+|    select_ln68_4_fu_2672_p3             |     |        | select_ln68_4  | select    | auto_sel               | 0       |
+|    icmp_ln68_6_fu_2680_p2               |     |        | icmp_ln68_6    | seteq     | auto                   | 0       |
+|    sub_ln68_4_fu_2686_p2                |     |        | sub_ln68_4     | sub       | fabric                 | 0       |
+|    icmp_ln68_7_fu_2700_p2               |     |        | icmp_ln68_7    | setgt     | auto                   | 0       |
+|    add_ln68_3_fu_2706_p2                |     |        | add_ln68_3     | add       | fabric                 | 0       |
+|    sub_ln68_5_fu_2716_p2                |     |        | sub_ln68_5     | sub       | fabric                 | 0       |
+|    select_ln68_5_fu_2722_p3             |     |        | select_ln68_5  | select    | auto_sel               | 0       |
+|    icmp_ln68_8_fu_2730_p2               |     |        | icmp_ln68_8    | seteq     | auto                   | 0       |
+|    icmp_ln68_9_fu_2740_p2               |     |        | icmp_ln68_9    | setlt     | auto                   | 0       |
+|    select_ln68_17_fu_2746_p3            |     |        | select_ln68_17 | select    | auto_sel               | 0       |
+|    ashr_ln68_1_fu_2758_p2               |     |        | ashr_ln68_1    | ashr      | auto_pipe              | 0       |
+|    select_ln68_6_fu_2768_p3             |     |        | select_ln68_6  | select    | auto_sel               | 0       |
+|    icmp_ln68_10_fu_2776_p2              |     |        | icmp_ln68_10   | setgt     | auto                   | 0       |
+|    icmp_ln68_11_fu_2782_p2              |     |        | icmp_ln68_11   | setlt     | auto                   | 0       |
+|    shl_ln68_1_fu_2792_p2                |     |        | shl_ln68_1     | shl       | auto_pipe              | 0       |
+|    xi_1_fu_2878_p8                      |     |        | select_ln68_7  | select    | auto_sel               | 0       |
+|    tmp_172_fu_2812_p2                   |     |        | add_ln68_4     | add       | fabric                 | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U7      |     |        | tmp_172        | bitselect | auto                   | 0       |
+|    cond63_i1146_fu_2820_p3              |     |        | cond63_i1146   | select    | auto_sel               | 0       |
+|    xi_1_fu_2878_p6                      |     |        | add_ln68_5     | add       | fabric                 | 0       |
+|    xor_ln68_2_fu_2838_p2                |     |        | xor_ln68_2     | xor       | auto                   | 0       |
+|    and_ln68_2_fu_2844_p2                |     |        | and_ln68_2     | and       | auto                   | 0       |
+|    or_ln68_2_fu_2850_p2                 |     |        | or_ln68_2      | or        | auto                   | 0       |
+|    xor_ln68_3_fu_2856_p2                |     |        | xor_ln68_3     | xor       | auto                   | 0       |
+|    and_ln68_3_fu_2862_p2                |     |        | and_ln68_3     | and       | auto                   | 0       |
+|    sparsemux_9_3_10_1_1_U8              |     |        | xi_1           | sparsemux | onehotencoding_realdef | 0       |
+|    mul_8s_10s_18_1_1_U43                |     |        | mul_ln72_30    | mul       | auto                   | 0       |
+|    term_296_fu_5154_p2                  |     |        | term_296       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U44                |     |        | mul_ln72_31    | mul       | auto                   | 0       |
+|    term_298_fu_5196_p2                  |     |        | term_298       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U45                |     |        | mul_ln72_32    | mul       | auto                   | 0       |
+|    term_300_fu_5238_p2                  |     |        | term_300       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U46                |     |        | mul_ln72_33    | mul       | auto                   | 0       |
+|    term_302_fu_5280_p2                  |     |        | term_302       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U47                |     |        | mul_ln72_34    | mul       | auto                   | 0       |
+|    term_304_fu_5322_p2                  |     |        | term_304       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U48                |     |        | mul_ln72_35    | mul       | auto                   | 0       |
+|    term_306_fu_5364_p2                  |     |        | term_306       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U49                |     |        | mul_ln72_36    | mul       | auto                   | 0       |
+|    term_308_fu_5406_p2                  |     |        | term_308       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U50                |     |        | mul_ln72_37    | mul       | auto                   | 0       |
+|    term_310_fu_5448_p2                  |     |        | term_310       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U51                |     |        | mul_ln72_38    | mul       | auto                   | 0       |
+|    term_312_fu_5490_p2                  |     |        | term_312       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U52                |     |        | mul_ln72_39    | mul       | auto                   | 0       |
+|    term_314_fu_5532_p2                  |     |        | term_314       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U53                |     |        | mul_ln72_40    | mul       | auto                   | 0       |
+|    term_316_fu_5574_p2                  |     |        | term_316       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U54                |     |        | mul_ln72_41    | mul       | auto                   | 0       |
+|    term_318_fu_5616_p2                  |     |        | term_318       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U55                |     |        | mul_ln72_42    | mul       | auto                   | 0       |
+|    term_320_fu_5658_p2                  |     |        | term_320       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U56                |     |        | mul_ln72_43    | mul       | auto                   | 0       |
+|    term_322_fu_5700_p2                  |     |        | term_322       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U57                |     |        | mul_ln72_44    | mul       | auto                   | 0       |
+|    term_324_fu_5742_p2                  |     |        | term_324       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U58                |     |        | mul_ln72_45    | mul       | auto                   | 0       |
+|    term_326_fu_5784_p2                  |     |        | term_326       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U59                |     |        | mul_ln72_46    | mul       | auto                   | 0       |
+|    term_328_fu_5826_p2                  |     |        | term_328       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U60                |     |        | mul_ln72_47    | mul       | auto                   | 0       |
+|    term_330_fu_5868_p2                  |     |        | term_330       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U61                |     |        | mul_ln72_48    | mul       | auto                   | 0       |
+|    term_332_fu_5910_p2                  |     |        | term_332       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U62                |     |        | mul_ln72_49    | mul       | auto                   | 0       |
+|    term_334_fu_5952_p2                  |     |        | term_334       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U63                |     |        | mul_ln72_50    | mul       | auto                   | 0       |
+|    term_336_fu_5994_p2                  |     |        | term_336       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U64                |     |        | mul_ln72_51    | mul       | auto                   | 0       |
+|    term_338_fu_6036_p2                  |     |        | term_338       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U65                |     |        | mul_ln72_52    | mul       | auto                   | 0       |
+|    term_340_fu_6078_p2                  |     |        | term_340       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U66                |     |        | mul_ln72_53    | mul       | auto                   | 0       |
+|    term_342_fu_6120_p2                  |     |        | term_342       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U67                |     |        | mul_ln72_54    | mul       | auto                   | 0       |
+|    term_344_fu_6162_p2                  |     |        | term_344       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U68                |     |        | mul_ln72_55    | mul       | auto                   | 0       |
+|    term_346_fu_6204_p2                  |     |        | term_346       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U69                |     |        | mul_ln72_56    | mul       | auto                   | 0       |
+|    term_348_fu_6246_p2                  |     |        | term_348       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U70                |     |        | mul_ln72_57    | mul       | auto                   | 0       |
+|    term_350_fu_6288_p2                  |     |        | term_350       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U71                |     |        | mul_ln72_58    | mul       | auto                   | 0       |
+|    term_352_fu_6330_p2                  |     |        | term_352       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U72                |     |        | mul_ln72_59    | mul       | auto                   | 0       |
+|    term_354_fu_6372_p2                  |     |        | term_354       | add       | fabric                 | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U3          |     |        | pf_2           | fpext     | auto                   | 1       |
+|    sub_ln68_6_fu_3027_p2                |     |        | sub_ln68_6     | sub       | fabric                 | 0       |
+|    select_ln68_8_fu_3033_p3             |     |        | select_ln68_8  | select    | auto_sel               | 0       |
+|    icmp_ln68_12_fu_3041_p2              |     |        | icmp_ln68_12   | seteq     | auto                   | 0       |
+|    sub_ln68_7_fu_3047_p2                |     |        | sub_ln68_7     | sub       | fabric                 | 0       |
+|    icmp_ln68_13_fu_3061_p2              |     |        | icmp_ln68_13   | setgt     | auto                   | 0       |
+|    add_ln68_6_fu_3067_p2                |     |        | add_ln68_6     | add       | fabric                 | 0       |
+|    sub_ln68_8_fu_3077_p2                |     |        | sub_ln68_8     | sub       | fabric                 | 0       |
+|    select_ln68_9_fu_3083_p3             |     |        | select_ln68_9  | select    | auto_sel               | 0       |
+|    icmp_ln68_14_fu_3091_p2              |     |        | icmp_ln68_14   | seteq     | auto                   | 0       |
+|    icmp_ln68_15_fu_3101_p2              |     |        | icmp_ln68_15   | setlt     | auto                   | 0       |
+|    select_ln68_18_fu_3107_p3            |     |        | select_ln68_18 | select    | auto_sel               | 0       |
+|    ashr_ln68_2_fu_3119_p2               |     |        | ashr_ln68_2    | ashr      | auto_pipe              | 0       |
+|    select_ln68_10_fu_3129_p3            |     |        | select_ln68_10 | select    | auto_sel               | 0       |
+|    icmp_ln68_16_fu_3137_p2              |     |        | icmp_ln68_16   | setgt     | auto                   | 0       |
+|    icmp_ln68_17_fu_3143_p2              |     |        | icmp_ln68_17   | setlt     | auto                   | 0       |
+|    shl_ln68_2_fu_3153_p2                |     |        | shl_ln68_2     | shl       | auto_pipe              | 0       |
+|    xi_2_fu_3239_p8                      |     |        | select_ln68_11 | select    | auto_sel               | 0       |
+|    tmp_204_fu_3173_p2                   |     |        | add_ln68_7     | add       | fabric                 | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U9      |     |        | tmp_204        | bitselect | auto                   | 0       |
+|    cond63_i1191_fu_3181_p3              |     |        | cond63_i1191   | select    | auto_sel               | 0       |
+|    xi_2_fu_3239_p6                      |     |        | add_ln68_8     | add       | fabric                 | 0       |
+|    xor_ln68_4_fu_3199_p2                |     |        | xor_ln68_4     | xor       | auto                   | 0       |
+|    and_ln68_4_fu_3205_p2                |     |        | and_ln68_4     | and       | auto                   | 0       |
+|    or_ln68_fu_3211_p2                   |     |        | or_ln68        | or        | auto                   | 0       |
+|    xor_ln68_5_fu_3217_p2                |     |        | xor_ln68_5     | xor       | auto                   | 0       |
+|    and_ln68_5_fu_3223_p2                |     |        | and_ln68_5     | and       | auto                   | 0       |
+|    sparsemux_9_3_10_1_1_U10             |     |        | xi_2           | sparsemux | onehotencoding_realdef | 0       |
+|    mul_8s_10s_18_1_1_U73                |     |        | mul_ln72_60    | mul       | auto                   | 0       |
+|    term_356_fu_6423_p2                  |     |        | term_356       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U74                |     |        | mul_ln72_61    | mul       | auto                   | 0       |
+|    term_358_fu_6465_p2                  |     |        | term_358       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U75                |     |        | mul_ln72_62    | mul       | auto                   | 0       |
+|    term_360_fu_6507_p2                  |     |        | term_360       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U76                |     |        | mul_ln72_63    | mul       | auto                   | 0       |
+|    term_362_fu_6549_p2                  |     |        | term_362       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U77                |     |        | mul_ln72_64    | mul       | auto                   | 0       |
+|    term_364_fu_6591_p2                  |     |        | term_364       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U78                |     |        | mul_ln72_65    | mul       | auto                   | 0       |
+|    term_366_fu_6633_p2                  |     |        | term_366       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U79                |     |        | mul_ln72_66    | mul       | auto                   | 0       |
+|    term_368_fu_6675_p2                  |     |        | term_368       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U80                |     |        | mul_ln72_67    | mul       | auto                   | 0       |
+|    term_370_fu_6717_p2                  |     |        | term_370       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U81                |     |        | mul_ln72_68    | mul       | auto                   | 0       |
+|    term_372_fu_6759_p2                  |     |        | term_372       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U82                |     |        | mul_ln72_69    | mul       | auto                   | 0       |
+|    term_374_fu_6801_p2                  |     |        | term_374       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U83                |     |        | mul_ln72_70    | mul       | auto                   | 0       |
+|    term_376_fu_6843_p2                  |     |        | term_376       | add       | fabric                 | 0       |
+|    mul_7s_10s_17_1_1_U84                |     |        | mul_ln72_71    | mul       | auto                   | 0       |
+|    term_378_fu_6889_p2                  |     |        | term_378       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U85                |     |        | mul_ln72_72    | mul       | auto                   | 0       |
+|    term_380_fu_6931_p2                  |     |        | term_380       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U86                |     |        | mul_ln72_73    | mul       | auto                   | 0       |
+|    term_382_fu_6973_p2                  |     |        | term_382       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U87                |     |        | mul_ln72_74    | mul       | auto                   | 0       |
+|    term_384_fu_7015_p2                  |     |        | term_384       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U88                |     |        | mul_ln72_75    | mul       | auto                   | 0       |
+|    term_386_fu_7057_p2                  |     |        | term_386       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U89                |     |        | mul_ln72_76    | mul       | auto                   | 0       |
+|    term_388_fu_7099_p2                  |     |        | term_388       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U90                |     |        | mul_ln72_77    | mul       | auto                   | 0       |
+|    term_390_fu_7141_p2                  |     |        | term_390       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U91                |     |        | mul_ln72_78    | mul       | auto                   | 0       |
+|    term_392_fu_7183_p2                  |     |        | term_392       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U92                |     |        | mul_ln72_79    | mul       | auto                   | 0       |
+|    term_394_fu_7225_p2                  |     |        | term_394       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U93                |     |        | mul_ln72_80    | mul       | auto                   | 0       |
+|    term_396_fu_7267_p2                  |     |        | term_396       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U94                |     |        | mul_ln72_81    | mul       | auto                   | 0       |
+|    term_398_fu_7309_p2                  |     |        | term_398       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U95                |     |        | mul_ln72_82    | mul       | auto                   | 0       |
+|    term_400_fu_7351_p2                  |     |        | term_400       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U96                |     |        | mul_ln72_83    | mul       | auto                   | 0       |
+|    term_402_fu_7393_p2                  |     |        | term_402       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U97                |     |        | mul_ln72_84    | mul       | auto                   | 0       |
+|    term_404_fu_7435_p2                  |     |        | term_404       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U98                |     |        | mul_ln72_85    | mul       | auto                   | 0       |
+|    term_406_fu_7477_p2                  |     |        | term_406       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U99                |     |        | mul_ln72_86    | mul       | auto                   | 0       |
+|    term_408_fu_7519_p2                  |     |        | term_408       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U100               |     |        | mul_ln72_87    | mul       | auto                   | 0       |
+|    term_410_fu_7561_p2                  |     |        | term_410       | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U101               |     |        | mul_ln72_88    | mul       | auto                   | 0       |
+|    term_412_fu_7603_p2                  |     |        | term_412       | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U102               |     |        | mul_ln72_89    | mul       | auto                   | 0       |
+|    term_414_fu_7645_p2                  |     |        | term_414       | add       | fabric                 | 0       |
+|    fpext_32ns_64_2_no_dsp_1_U4          |     |        | pf_3           | fpext     | auto                   | 1       |
+|    sub_ln68_9_fu_3307_p2                |     |        | sub_ln68_9     | sub       | fabric                 | 0       |
+|    select_ln68_12_fu_3313_p3            |     |        | select_ln68_12 | select    | auto_sel               | 0       |
+|    icmp_ln68_18_fu_3321_p2              |     |        | icmp_ln68_18   | seteq     | auto                   | 0       |
+|    sub_ln68_10_fu_3327_p2               |     |        | sub_ln68_10    | sub       | fabric                 | 0       |
+|    icmp_ln68_19_fu_3341_p2              |     |        | icmp_ln68_19   | setgt     | auto                   | 0       |
+|    add_ln68_9_fu_3347_p2                |     |        | add_ln68_9     | add       | fabric                 | 0       |
+|    sub_ln68_11_fu_3357_p2               |     |        | sub_ln68_11    | sub       | fabric                 | 0       |
+|    select_ln68_13_fu_3363_p3            |     |        | select_ln68_13 | select    | auto_sel               | 0       |
+|    icmp_ln68_20_fu_3371_p2              |     |        | icmp_ln68_20   | seteq     | auto                   | 0       |
+|    icmp_ln68_21_fu_3381_p2              |     |        | icmp_ln68_21   | setlt     | auto                   | 0       |
+|    select_ln68_19_fu_3387_p3            |     |        | select_ln68_19 | select    | auto_sel               | 0       |
+|    ashr_ln68_3_fu_3399_p2               |     |        | ashr_ln68_3    | ashr      | auto_pipe              | 0       |
+|    select_ln68_14_fu_3409_p3            |     |        | select_ln68_14 | select    | auto_sel               | 0       |
+|    icmp_ln68_22_fu_3417_p2              |     |        | icmp_ln68_22   | setgt     | auto                   | 0       |
+|    icmp_ln68_23_fu_3423_p2              |     |        | icmp_ln68_23   | setlt     | auto                   | 0       |
+|    shl_ln68_3_fu_3433_p2                |     |        | shl_ln68_3     | shl       | auto_pipe              | 0       |
+|    xi_3_fu_3519_p8                      |     |        | select_ln68_15 | select    | auto_sel               | 0       |
+|    tmp_236_fu_3453_p2                   |     |        | add_ln68_10    | add       | fabric                 | 0       |
+|    bitselect_1ns_54ns_6ns_1_1_1_U11     |     |        | tmp_236        | bitselect | auto                   | 0       |
+|    cond63_i1236_fu_3461_p3              |     |        | cond63_i1236   | select    | auto_sel               | 0       |
+|    xi_3_fu_3519_p6                      |     |        | add_ln68_11    | add       | fabric                 | 0       |
+|    xor_ln68_6_fu_3479_p2                |     |        | xor_ln68_6     | xor       | auto                   | 0       |
+|    and_ln68_6_fu_3485_p2                |     |        | and_ln68_6     | and       | auto                   | 0       |
+|    or_ln68_3_fu_3491_p2                 |     |        | or_ln68_3      | or        | auto                   | 0       |
+|    xor_ln68_7_fu_3497_p2                |     |        | xor_ln68_7     | xor       | auto                   | 0       |
+|    and_ln68_7_fu_3503_p2                |     |        | and_ln68_7     | and       | auto                   | 0       |
+|    sparsemux_9_3_10_1_1_U12             |     |        | xi_3           | sparsemux | onehotencoding_realdef | 0       |
+|    mul_8s_10s_18_1_1_U103               |     |        | mul_ln72_90    | mul       | auto                   | 0       |
+|    term_416_fu_7693_p2                  |     |        | term_416       | add       | fabric                 | 0       |
+|    add_ln73_2_fu_7709_p2                |     |        | add_ln73_2     | add       | fabric                 | 0       |
+|    add_ln73_3_fu_7719_p2                |     |        | add_ln73_3     | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U104               |     |        | mul_ln72_91    | mul       | auto                   | 0       |
+|    term_418_fu_7767_p2                  |     |        | term_418       | add       | fabric                 | 0       |
+|    add_ln73_5_fu_7783_p2                |     |        | add_ln73_5     | add       | fabric                 | 0       |
+|    add_ln73_6_fu_7793_p2                |     |        | add_ln73_6     | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U105               |     |        | mul_ln72_92    | mul       | auto                   | 0       |
+|    term_420_fu_7841_p2                  |     |        | term_420       | add       | fabric                 | 0       |
+|    add_ln73_9_fu_7857_p2                |     |        | add_ln73_9     | add       | fabric                 | 0       |
+|    add_ln73_10_fu_7867_p2               |     |        | add_ln73_10    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U106               |     |        | mul_ln72_93    | mul       | auto                   | 0       |
+|    term_422_fu_7915_p2                  |     |        | term_422       | add       | fabric                 | 0       |
+|    add_ln73_13_fu_7931_p2               |     |        | add_ln73_13    | add       | fabric                 | 0       |
+|    add_ln73_14_fu_7941_p2               |     |        | add_ln73_14    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U107               |     |        | mul_ln72_94    | mul       | auto                   | 0       |
+|    term_424_fu_7989_p2                  |     |        | term_424       | add       | fabric                 | 0       |
+|    add_ln73_17_fu_8005_p2               |     |        | add_ln73_17    | add       | fabric                 | 0       |
+|    add_ln73_18_fu_8015_p2               |     |        | add_ln73_18    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U108               |     |        | mul_ln72_95    | mul       | auto                   | 0       |
+|    term_426_fu_8063_p2                  |     |        | term_426       | add       | fabric                 | 0       |
+|    add_ln73_21_fu_8079_p2               |     |        | add_ln73_21    | add       | fabric                 | 0       |
+|    add_ln73_22_fu_8089_p2               |     |        | add_ln73_22    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U109               |     |        | mul_ln72_96    | mul       | auto                   | 0       |
+|    term_428_fu_8137_p2                  |     |        | term_428       | add       | fabric                 | 0       |
+|    add_ln73_25_fu_8153_p2               |     |        | add_ln73_25    | add       | fabric                 | 0       |
+|    add_ln73_26_fu_8163_p2               |     |        | add_ln73_26    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U110               |     |        | mul_ln72_97    | mul       | auto                   | 0       |
+|    term_430_fu_8211_p2                  |     |        | term_430       | add       | fabric                 | 0       |
+|    add_ln73_29_fu_8227_p2               |     |        | add_ln73_29    | add       | fabric                 | 0       |
+|    add_ln73_30_fu_8237_p2               |     |        | add_ln73_30    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U111               |     |        | mul_ln72_98    | mul       | auto                   | 0       |
+|    term_432_fu_8285_p2                  |     |        | term_432       | add       | fabric                 | 0       |
+|    add_ln73_33_fu_8301_p2               |     |        | add_ln73_33    | add       | fabric                 | 0       |
+|    add_ln73_34_fu_8311_p2               |     |        | add_ln73_34    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U112               |     |        | mul_ln72_99    | mul       | auto                   | 0       |
+|    term_434_fu_8359_p2                  |     |        | term_434       | add       | fabric                 | 0       |
+|    add_ln73_37_fu_8375_p2               |     |        | add_ln73_37    | add       | fabric                 | 0       |
+|    add_ln73_38_fu_8385_p2               |     |        | add_ln73_38    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U113               |     |        | mul_ln72_100   | mul       | auto                   | 0       |
+|    term_436_fu_8433_p2                  |     |        | term_436       | add       | fabric                 | 0       |
+|    add_ln73_41_fu_8449_p2               |     |        | add_ln73_41    | add       | fabric                 | 0       |
+|    add_ln73_42_fu_8459_p2               |     |        | add_ln73_42    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U114               |     |        | mul_ln72_101   | mul       | auto                   | 0       |
+|    term_438_fu_8507_p2                  |     |        | term_438       | add       | fabric                 | 0       |
+|    add_ln73_45_fu_8523_p2               |     |        | add_ln73_45    | add       | fabric                 | 0       |
+|    add_ln73_46_fu_8533_p2               |     |        | add_ln73_46    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U115               |     |        | mul_ln72_102   | mul       | auto                   | 0       |
+|    term_440_fu_8581_p2                  |     |        | term_440       | add       | fabric                 | 0       |
+|    add_ln73_49_fu_8597_p2               |     |        | add_ln73_49    | add       | fabric                 | 0       |
+|    add_ln73_50_fu_8607_p2               |     |        | add_ln73_50    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U116               |     |        | mul_ln72_103   | mul       | auto                   | 0       |
+|    term_442_fu_8655_p2                  |     |        | term_442       | add       | fabric                 | 0       |
+|    add_ln73_53_fu_8671_p2               |     |        | add_ln73_53    | add       | fabric                 | 0       |
+|    add_ln73_54_fu_8681_p2               |     |        | add_ln73_54    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U117               |     |        | mul_ln72_104   | mul       | auto                   | 0       |
+|    term_444_fu_8729_p2                  |     |        | term_444       | add       | fabric                 | 0       |
+|    add_ln73_57_fu_8745_p2               |     |        | add_ln73_57    | add       | fabric                 | 0       |
+|    add_ln73_58_fu_8755_p2               |     |        | add_ln73_58    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U118               |     |        | mul_ln72_105   | mul       | auto                   | 0       |
+|    term_446_fu_8803_p2                  |     |        | term_446       | add       | fabric                 | 0       |
+|    add_ln73_61_fu_8819_p2               |     |        | add_ln73_61    | add       | fabric                 | 0       |
+|    add_ln73_62_fu_8829_p2               |     |        | add_ln73_62    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U119               |     |        | mul_ln72_106   | mul       | auto                   | 0       |
+|    term_448_fu_8877_p2                  |     |        | term_448       | add       | fabric                 | 0       |
+|    add_ln73_65_fu_8893_p2               |     |        | add_ln73_65    | add       | fabric                 | 0       |
+|    add_ln73_66_fu_8903_p2               |     |        | add_ln73_66    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U120               |     |        | mul_ln72_107   | mul       | auto                   | 0       |
+|    term_450_fu_8951_p2                  |     |        | term_450       | add       | fabric                 | 0       |
+|    add_ln73_69_fu_8967_p2               |     |        | add_ln73_69    | add       | fabric                 | 0       |
+|    add_ln73_70_fu_8977_p2               |     |        | add_ln73_70    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U121               |     |        | mul_ln72_108   | mul       | auto                   | 0       |
+|    term_452_fu_9025_p2                  |     |        | term_452       | add       | fabric                 | 0       |
+|    add_ln73_73_fu_9041_p2               |     |        | add_ln73_73    | add       | fabric                 | 0       |
+|    add_ln73_74_fu_9051_p2               |     |        | add_ln73_74    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U122               |     |        | mul_ln72_109   | mul       | auto                   | 0       |
+|    term_454_fu_9099_p2                  |     |        | term_454       | add       | fabric                 | 0       |
+|    add_ln73_77_fu_9115_p2               |     |        | add_ln73_77    | add       | fabric                 | 0       |
+|    add_ln73_78_fu_9125_p2               |     |        | add_ln73_78    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U123               |     |        | mul_ln72_110   | mul       | auto                   | 0       |
+|    term_456_fu_9173_p2                  |     |        | term_456       | add       | fabric                 | 0       |
+|    add_ln73_81_fu_9183_p2               |     |        | add_ln73_81    | add       | fabric                 | 0       |
+|    add_ln73_82_fu_9193_p2               |     |        | add_ln73_82    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U124               |     |        | mul_ln72_111   | mul       | auto                   | 0       |
+|    term_458_fu_9247_p2                  |     |        | term_458       | add       | fabric                 | 0       |
+|    add_ln73_85_fu_9257_p2               |     |        | add_ln73_85    | add       | fabric                 | 0       |
+|    add_ln73_86_fu_9267_p2               |     |        | add_ln73_86    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U125               |     |        | mul_ln72_112   | mul       | auto                   | 0       |
+|    term_460_fu_9321_p2                  |     |        | term_460       | add       | fabric                 | 0       |
+|    add_ln73_89_fu_9331_p2               |     |        | add_ln73_89    | add       | fabric                 | 0       |
+|    add_ln73_90_fu_9341_p2               |     |        | add_ln73_90    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U126               |     |        | mul_ln72_113   | mul       | auto                   | 0       |
+|    term_462_fu_9395_p2                  |     |        | term_462       | add       | fabric                 | 0       |
+|    add_ln73_93_fu_9405_p2               |     |        | add_ln73_93    | add       | fabric                 | 0       |
+|    add_ln73_94_fu_9415_p2               |     |        | add_ln73_94    | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U127               |     |        | mul_ln72_114   | mul       | auto                   | 0       |
+|    term_464_fu_9469_p2                  |     |        | term_464       | add       | fabric                 | 0       |
+|    add_ln73_97_fu_9479_p2               |     |        | add_ln73_97    | add       | fabric                 | 0       |
+|    add_ln73_98_fu_9489_p2               |     |        | add_ln73_98    | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U128               |     |        | mul_ln72_115   | mul       | auto                   | 0       |
+|    term_466_fu_9543_p2                  |     |        | term_466       | add       | fabric                 | 0       |
+|    add_ln73_101_fu_9553_p2              |     |        | add_ln73_101   | add       | fabric                 | 0       |
+|    add_ln73_102_fu_9563_p2              |     |        | add_ln73_102   | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U129               |     |        | mul_ln72_116   | mul       | auto                   | 0       |
+|    term_468_fu_9617_p2                  |     |        | term_468       | add       | fabric                 | 0       |
+|    add_ln73_105_fu_9627_p2              |     |        | add_ln73_105   | add       | fabric                 | 0       |
+|    add_ln73_106_fu_9637_p2              |     |        | add_ln73_106   | add       | fabric                 | 0       |
+|    mul_9s_10s_19_1_1_U130               |     |        | mul_ln72_117   | mul       | auto                   | 0       |
+|    term_470_fu_9691_p2                  |     |        | term_470       | add       | fabric                 | 0       |
+|    add_ln73_109_fu_9701_p2              |     |        | add_ln73_109   | add       | fabric                 | 0       |
+|    add_ln73_110_fu_9711_p2              |     |        | add_ln73_110   | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U131               |     |        | mul_ln72_118   | mul       | auto                   | 0       |
+|    term_472_fu_9765_p2                  |     |        | term_472       | add       | fabric                 | 0       |
+|    add_ln73_113_fu_9775_p2              |     |        | add_ln73_113   | add       | fabric                 | 0       |
+|    add_ln73_114_fu_9785_p2              |     |        | add_ln73_114   | add       | fabric                 | 0       |
+|    mul_8s_10s_18_1_1_U132               |     |        | mul_ln72_119   | mul       | auto                   | 0       |
+|    term_474_fu_9839_p2                  |     |        | term_474       | add       | fabric                 | 0       |
+|    add_ln73_118_fu_9849_p2              |     |        | add_ln73_118   | add       | fabric                 | 0       |
+|    add_ln73_119_fu_9859_p2              |     |        | add_ln73_119   | add       | fabric                 | 0       |
+|    add_ln65_fu_2197_p2                  |     |        | add_ln65       | add       | fabric                 | 0       |
+|  + forward_propagation_Pipeline_layer_2 | 30  |        |                |           |                        |         |
+|    icmp_ln84_fu_1622_p2                 |     |        | icmp_ln84      | seteq     | auto                   | 0       |
+|    add_ln84_fu_1628_p2                  |     |        | add_ln84       | add       | fabric                 | 0       |
+|    mul_16ns_7s_23_1_1_U199              | 1   |        | mul_ln89       | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U200             | 1   |        | mul_ln89_1     | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U201             | 1   |        | mul_ln89_2     | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U202              | 1   |        | mul_ln89_3     | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U203              | 1   |        | mul_ln89_4     | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U204              | 1   |        | mul_ln89_5     | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U205             | 1   |        | mul_ln89_6     | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U206             | 1   |        | mul_ln89_7     | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U207              | 1   |        | mul_ln89_8     | mul       | auto                   | 0       |
+|    mul_16ns_7s_23_1_1_U208              | 1   |        | mul_ln89_9     | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U209              | 1   |        | mul_ln89_10    | mul       | auto                   | 0       |
+|    mul_16ns_7s_23_1_1_U210              | 1   |        | mul_ln89_11    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U211             | 1   |        | mul_ln89_12    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U212              | 1   |        | mul_ln89_13    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U213              | 1   |        | mul_ln89_14    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U214             | 1   |        | mul_ln89_15    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U215             | 1   |        | mul_ln89_16    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U216             | 1   |        | mul_ln89_17    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U217              | 1   |        | mul_ln89_18    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U218              | 1   |        | mul_ln89_19    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U219              | 1   |        | mul_ln89_20    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U220              | 1   |        | mul_ln89_21    | mul       | auto                   | 0       |
+|    mul_16ns_7s_23_1_1_U221              | 1   |        | mul_ln89_22    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U222             | 1   |        | mul_ln89_23    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U223              | 1   |        | mul_ln89_24    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U224              | 1   |        | mul_ln89_25    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U225              | 1   |        | mul_ln89_26    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U226             | 1   |        | mul_ln89_27    | mul       | auto                   | 0       |
+|    mul_16ns_10s_26_1_1_U227             | 1   |        | mul_ln89_28    | mul       | auto                   | 0       |
+|    mul_16ns_9s_25_1_1_U228              | 1   |        | mul_ln89_29    | mul       | auto                   | 0       |
+|    add_ln90_3_fu_2739_p2                |     |        | add_ln90_3     | add       | fabric                 | 0       |
+|    add_ln90_6_fu_2757_p2                |     |        | add_ln90_6     | add       | fabric                 | 0       |
+|    add_ln90_7_fu_2763_p2                |     |        | add_ln90_7     | add       | fabric                 | 0       |
+|    add_ln90_10_fu_2781_p2               |     |        | add_ln90_10    | add       | fabric                 | 0       |
+|    add_ln90_17_fu_2823_p2               |     |        | add_ln90_17    | add       | fabric                 | 0       |
+|    add_ln90_20_fu_2841_p2               |     |        | add_ln90_20    | add       | fabric                 | 0       |
+|    add_ln90_21_fu_2847_p2               |     |        | add_ln90_21    | add       | fabric                 | 0       |
+|    add_ln90_24_fu_2865_p2               |     |        | add_ln90_24    | add       | fabric                 | 0       |
+|    add_ln90_31_fu_2911_p2               |     |        | add_ln90_31    | add       | fabric                 | 0       |
+|    add_ln90_32_fu_2921_p2               |     |        | add_ln90_32    | add       | fabric                 | 0       |
+|    add_ln90_35_fu_2947_p2               |     |        | add_ln90_35    | add       | fabric                 | 0       |
+|    add_ln90_36_fu_2957_p2               |     |        | add_ln90_36    | add       | fabric                 | 0       |
+|    add_ln90_37_fu_2967_p2               |     |        | add_ln90_37    | add       | fabric                 | 0       |
+|    add_ln90_38_fu_2977_p2               |     |        | add_ln90_38    | add       | fabric                 | 0       |
+|    add_ln90_39_fu_2987_p2               |     |        | add_ln90_39    | add       | fabric                 | 0       |
+|    add_ln90_40_fu_2997_p2               |     |        | add_ln90_40    | add       | fabric                 | 0       |
+|    add_ln90_45_fu_3039_p2               |     |        | add_ln90_45    | add       | fabric                 | 0       |
+|    add_ln90_46_fu_3049_p2               |     |        | add_ln90_46    | add       | fabric                 | 0       |
+|    add_ln90_49_fu_3075_p2               |     |        | add_ln90_49    | add       | fabric                 | 0       |
+|    add_ln90_50_fu_3085_p2               |     |        | add_ln90_50    | add       | fabric                 | 0       |
+|    add_ln90_51_fu_3095_p2               |     |        | add_ln90_51    | add       | fabric                 | 0       |
+|    add_ln90_52_fu_3105_p2               |     |        | add_ln90_52    | add       | fabric                 | 0       |
+|    add_ln90_53_fu_3115_p2               |     |        | add_ln90_53    | add       | fabric                 | 0       |
+|    add_ln90_54_fu_3125_p2               |     |        | add_ln90_54    | add       | fabric                 | 0       |
+|    add_ln90_57_fu_3151_p2               |     |        | add_ln90_57    | add       | fabric                 | 0       |
+|    layer_2_out_fu_3179_p3               |     |        | layer_2_out    | select    | auto_sel               | 0       |
+|  + forward_propagation_Pipeline_layer_3 | 100 |        |                |           |                        |         |
+|    icmp_ln96_fu_2156_p2                 |     |        | icmp_ln96      | setlt     | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U262              | 1   |        | mul_ln102      | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U263              | 1   |        | mul_ln102_1    | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U264              | 1   |        | mul_ln102_2    | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U265               | 1   |        | mul_ln102_3    | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U266              | 1   |        | mul_ln102_4    | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U267              | 1   |        | mul_ln102_5    | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U268               | 1   |        | mul_ln102_6    | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U269              | 1   |        | mul_ln102_7    | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U270               | 1   |        | mul_ln102_8    | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U271               | 1   |        | mul_ln102_9    | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U272              | 1   |        | mul_ln102_10   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U273               | 1   |        | mul_ln102_11   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U274              | 1   |        | mul_ln102_12   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U275              | 1   |        | mul_ln102_13   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U276               | 1   |        | mul_ln102_14   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U277              | 1   |        | mul_ln102_15   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U278              | 1   |        | mul_ln102_16   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U279               | 1   |        | mul_ln102_17   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U280               | 1   |        | mul_ln102_18   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U281               | 1   |        | mul_ln102_19   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U282              | 1   |        | mul_ln102_20   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U283              | 1   |        | mul_ln102_21   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U284               | 1   |        | mul_ln102_22   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U285               | 1   |        | mul_ln102_23   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U286               | 1   |        | mul_ln102_24   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U287               | 1   |        | mul_ln102_25   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U288               | 1   |        | mul_ln102_26   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U289               | 1   |        | mul_ln102_27   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U290               | 1   |        | mul_ln102_28   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U291              | 1   |        | mul_ln102_29   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U292              | 1   |        | mul_ln102_30   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U293              | 1   |        | mul_ln102_31   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U294               | 1   |        | mul_ln102_32   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U295               | 1   |        | mul_ln102_33   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U296              | 1   |        | mul_ln102_34   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U297               | 1   |        | mul_ln102_35   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U298              | 1   |        | mul_ln102_36   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U299               | 1   |        | mul_ln102_37   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U300              | 1   |        | mul_ln102_38   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U301               | 1   |        | mul_ln102_39   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U302               | 1   |        | mul_ln102_40   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U303               | 1   |        | mul_ln102_41   | mul       | auto                   | 0       |
+|    mul_17s_8s_25_1_1_U304               | 1   |        | mul_ln102_42   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U305              | 1   |        | mul_ln102_43   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U306               | 1   |        | mul_ln102_44   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U307               | 1   |        | mul_ln102_45   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U308               | 1   |        | mul_ln102_46   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U309               | 1   |        | mul_ln102_47   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U310               | 1   |        | mul_ln102_48   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U311              | 1   |        | mul_ln102_49   | mul       | auto                   | 0       |
+|    add_ln103_fu_3859_p2                 |     |        | add_ln103      | add       | fabric                 | 0       |
+|    add_ln103_5_fu_3889_p2               |     |        | add_ln103_5    | add       | fabric                 | 0       |
+|    add_ln103_16_fu_3955_p2              |     |        | add_ln103_16   | add       | fabric                 | 0       |
+|    add_ln103_19_fu_3973_p2              |     |        | add_ln103_19   | add       | fabric                 | 0       |
+|    add_ln103_24_fu_4003_p2              |     |        | add_ln103_24   | add       | fabric                 | 0       |
+|    add_ln103_29_fu_4033_p2              |     |        | add_ln103_29   | add       | fabric                 | 0       |
+|    add_ln103_40_fu_4099_p2              |     |        | add_ln103_40   | add       | fabric                 | 0       |
+|    add_ln103_43_fu_4117_p2              |     |        | add_ln103_43   | add       | fabric                 | 0       |
+|    add_ln103_53_fu_4179_p2              |     |        | add_ln103_53   | add       | fabric                 | 0       |
+|    add_ln103_58_fu_4221_p2              |     |        | add_ln103_58   | add       | fabric                 | 0       |
+|    add_ln103_59_fu_4231_p2              |     |        | add_ln103_59   | add       | fabric                 | 0       |
+|    add_ln103_64_fu_4273_p2              |     |        | add_ln103_64   | add       | fabric                 | 0       |
+|    add_ln103_67_fu_4299_p2              |     |        | add_ln103_67   | add       | fabric                 | 0       |
+|    add_ln103_68_fu_4309_p2              |     |        | add_ln103_68   | add       | fabric                 | 0       |
+|    add_ln103_71_fu_4335_p2              |     |        | add_ln103_71   | add       | fabric                 | 0       |
+|    add_ln103_72_fu_4345_p2              |     |        | add_ln103_72   | add       | fabric                 | 0       |
+|    add_ln103_77_fu_4387_p2              |     |        | add_ln103_77   | add       | fabric                 | 0       |
+|    add_ln103_82_fu_4429_p2              |     |        | add_ln103_82   | add       | fabric                 | 0       |
+|    add_ln103_83_fu_4439_p2              |     |        | add_ln103_83   | add       | fabric                 | 0       |
+|    add_ln103_88_fu_4481_p2              |     |        | add_ln103_88   | add       | fabric                 | 0       |
+|    add_ln103_91_fu_4507_p2              |     |        | add_ln103_91   | add       | fabric                 | 0       |
+|    add_ln103_92_fu_4517_p2              |     |        | add_ln103_92   | add       | fabric                 | 0       |
+|    add_ln103_95_fu_4543_p2              |     |        | add_ln103_95   | add       | fabric                 | 0       |
+|    add_ln103_96_fu_4553_p2              |     |        | add_ln103_96   | add       | fabric                 | 0       |
+|    add_ln103_97_fu_4563_p2              |     |        | add_ln103_97   | add       | fabric                 | 0       |
+|    icmp_ln35_fu_6852_p2                 |     |        | icmp_ln35      | setgt     | auto                   | 0       |
+|    icmp_ln37_fu_6858_p2                 |     |        | icmp_ln37      | setlt     | auto                   | 0       |
+|    xor_ln42_2_fu_6872_p2                |     |        | xor_ln42_2     | xor       | auto                   | 0       |
+|    xor_ln35_fu_6965_p2                  |     |        | xor_ln35       | xor       | auto                   | 0       |
+|    and_ln37_fu_6970_p2                  |     |        | and_ln37       | and       | auto                   | 0       |
+|    sparsemux_7_2_10_1_1_U362            |     |        | ref_tmp        | sparsemux | onehotencoding_realdef | 0       |
+|    icmp_ln105_fu_7006_p2                |     |        | icmp_ln105     | seteq     | auto                   | 0       |
+|    sub_ln105_fu_7020_p2                 |     |        | sub_ln105      | sub       | fabric                 | 0       |
+|    select_ln105_fu_7026_p3              |     |        | select_ln105   | select    | auto_sel               | 0       |
+|    ctlz_17_17_1_1_U363                  |     |        | tmp_52         | ctlz      | auto                   | 0       |
+|    add_ln105_fu_7058_p2                 |     |        | add_ln105      | add       | fabric                 | 0       |
+|    shl_ln105_fu_7068_p2                 |     |        | shl_ln105      | shl       | auto_pipe              | 0       |
+|    select_ln105_1_fu_7096_p3            |     |        | select_ln105_1 | select    | auto_sel               | 0       |
+|    sub_ln105_1_fu_7104_p2               |     |        | sub_ln105_1    | sub       | fabric                 | 0       |
+|    add_ln105_1_fu_7114_p2               |     |        | add_ln105_1    | add       | fabric                 | 0       |
+|    empty_fu_7144_p3                     |     |        | empty          | select    | auto_sel               | 0       |
+|    mul_17s_10s_27_1_1_U312              | 1   |        | mul_ln102_50   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U313              | 1   |        | mul_ln102_51   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U314              | 1   |        | mul_ln102_52   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U315               | 1   |        | mul_ln102_53   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U316              | 1   |        | mul_ln102_54   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U317              | 1   |        | mul_ln102_55   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U318               | 1   |        | mul_ln102_56   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U319              | 1   |        | mul_ln102_57   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U320               | 1   |        | mul_ln102_58   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U321               | 1   |        | mul_ln102_59   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U322              | 1   |        | mul_ln102_60   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U323               | 1   |        | mul_ln102_61   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U324              | 1   |        | mul_ln102_62   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U325              | 1   |        | mul_ln102_63   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U326               | 1   |        | mul_ln102_64   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U327              | 1   |        | mul_ln102_65   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U328              | 1   |        | mul_ln102_66   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U329               | 1   |        | mul_ln102_67   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U330               | 1   |        | mul_ln102_68   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U331               | 1   |        | mul_ln102_69   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U332              | 1   |        | mul_ln102_70   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U333              | 1   |        | mul_ln102_71   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U334               | 1   |        | mul_ln102_72   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U335               | 1   |        | mul_ln102_73   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U336               | 1   |        | mul_ln102_74   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U337               | 1   |        | mul_ln102_75   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U338               | 1   |        | mul_ln102_76   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U339               | 1   |        | mul_ln102_77   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U340               | 1   |        | mul_ln102_78   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U341              | 1   |        | mul_ln102_79   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U342              | 1   |        | mul_ln102_80   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U343              | 1   |        | mul_ln102_81   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U344               | 1   |        | mul_ln102_82   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U345               | 1   |        | mul_ln102_83   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U346              | 1   |        | mul_ln102_84   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U347               | 1   |        | mul_ln102_85   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U348              | 1   |        | mul_ln102_86   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U349               | 1   |        | mul_ln102_87   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U350              | 1   |        | mul_ln102_88   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U351               | 1   |        | mul_ln102_89   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U352               | 1   |        | mul_ln102_90   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U353               | 1   |        | mul_ln102_91   | mul       | auto                   | 0       |
+|    mul_17s_8s_25_1_1_U354               | 1   |        | mul_ln102_92   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U355              | 1   |        | mul_ln102_93   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U356               | 1   |        | mul_ln102_94   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U357               | 1   |        | mul_ln102_95   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U358               | 1   |        | mul_ln102_96   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U359               | 1   |        | mul_ln102_97   | mul       | auto                   | 0       |
+|    mul_17s_9s_26_1_1_U360               | 1   |        | mul_ln102_98   | mul       | auto                   | 0       |
+|    mul_17s_10s_27_1_1_U361              | 1   |        | mul_ln102_99   | mul       | auto                   | 0       |
+|    add_ln103_99_fu_6119_p2              |     |        | add_ln103_99   | add       | fabric                 | 0       |
+|    add_ln103_104_fu_6149_p2             |     |        | add_ln103_104  | add       | fabric                 | 0       |
+|    add_ln103_115_fu_6215_p2             |     |        | add_ln103_115  | add       | fabric                 | 0       |
+|    add_ln103_118_fu_6233_p2             |     |        | add_ln103_118  | add       | fabric                 | 0       |
+|    add_ln103_123_fu_6263_p2             |     |        | add_ln103_123  | add       | fabric                 | 0       |
+|    add_ln103_128_fu_6293_p2             |     |        | add_ln103_128  | add       | fabric                 | 0       |
+|    add_ln103_139_fu_6359_p2             |     |        | add_ln103_139  | add       | fabric                 | 0       |
+|    add_ln103_142_fu_6377_p2             |     |        | add_ln103_142  | add       | fabric                 | 0       |
+|    add_ln103_152_fu_6439_p2             |     |        | add_ln103_152  | add       | fabric                 | 0       |
+|    add_ln103_157_fu_6481_p2             |     |        | add_ln103_157  | add       | fabric                 | 0       |
+|    add_ln103_158_fu_6491_p2             |     |        | add_ln103_158  | add       | fabric                 | 0       |
+|    add_ln103_163_fu_6533_p2             |     |        | add_ln103_163  | add       | fabric                 | 0       |
+|    add_ln103_166_fu_6559_p2             |     |        | add_ln103_166  | add       | fabric                 | 0       |
+|    add_ln103_167_fu_6569_p2             |     |        | add_ln103_167  | add       | fabric                 | 0       |
+|    add_ln103_170_fu_6595_p2             |     |        | add_ln103_170  | add       | fabric                 | 0       |
+|    add_ln103_171_fu_6605_p2             |     |        | add_ln103_171  | add       | fabric                 | 0       |
+|    add_ln103_176_fu_6647_p2             |     |        | add_ln103_176  | add       | fabric                 | 0       |
+|    add_ln103_181_fu_6689_p2             |     |        | add_ln103_181  | add       | fabric                 | 0       |
+|    add_ln103_182_fu_6699_p2             |     |        | add_ln103_182  | add       | fabric                 | 0       |
+|    add_ln103_187_fu_6741_p2             |     |        | add_ln103_187  | add       | fabric                 | 0       |
+|    add_ln103_190_fu_6767_p2             |     |        | add_ln103_190  | add       | fabric                 | 0       |
+|    add_ln103_191_fu_6777_p2             |     |        | add_ln103_191  | add       | fabric                 | 0       |
+|    add_ln103_194_fu_6803_p2             |     |        | add_ln103_194  | add       | fabric                 | 0       |
+|    add_ln103_195_fu_6813_p2             |     |        | add_ln103_195  | add       | fabric                 | 0       |
+|    add_ln103_196_fu_6823_p2             |     |        | add_ln103_196  | add       | fabric                 | 0       |
+|    icmp_ln35_1_fu_6918_p2               |     |        | icmp_ln35_1    | setgt     | auto                   | 0       |
+|    icmp_ln37_1_fu_6924_p2               |     |        | icmp_ln37_1    | setlt     | auto                   | 0       |
+|    xor_ln42_fu_6938_p2                  |     |        | xor_ln42       | xor       | auto                   | 0       |
+|    xor_ln35_1_fu_7156_p2                |     |        | xor_ln35_1     | xor       | auto                   | 0       |
+|    and_ln37_1_fu_7161_p2                |     |        | and_ln37_1     | and       | auto                   | 0       |
+|    sparsemux_7_2_10_1_1_U364            |     |        | ref_tmp83_1    | sparsemux | onehotencoding_realdef | 0       |
+|    icmp_ln105_1_fu_7197_p2              |     |        | icmp_ln105_1   | seteq     | auto                   | 0       |
+|    sub_ln105_2_fu_7211_p2               |     |        | sub_ln105_2    | sub       | fabric                 | 0       |
+|    select_ln105_2_fu_7217_p3            |     |        | select_ln105_2 | select    | auto_sel               | 0       |
+|    ctlz_17_17_1_1_U365                  |     |        | tmp_107        | ctlz      | auto                   | 0       |
+|    add_ln105_2_fu_7249_p2               |     |        | add_ln105_2    | add       | fabric                 | 0       |
+|    shl_ln105_1_fu_7259_p2               |     |        | shl_ln105_1    | shl       | auto_pipe              | 0       |
+|    select_ln105_3_fu_7287_p3            |     |        | select_ln105_3 | select    | auto_sel               | 0       |
+|    sub_ln105_3_fu_7295_p2               |     |        | sub_ln105_3    | sub       | fabric                 | 0       |
+|    add_ln105_3_fu_7305_p2               |     |        | add_ln105_3    | add       | fabric                 | 0       |
+|    empty_42_fu_7335_p3                  |     |        | empty_42       | select    | auto_sel               | 0       |
+|    icmp_ln105_2_fu_2292_p2              |     |        | icmp_ln105_2   | setne     | auto                   | 0       |
+|    add_ln96_fu_2298_p2                  |     |        | add_ln96       | add       | fabric                 | 0       |
+|    select_ln96_fu_7367_p3               |     |        | select_ln96    | select    | auto_sel               | 0       |
++-----------------------------------------+-----+--------+----------------+-----------+------------------------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
++-----------------------------------------+-----------+-----------+------+------+--------+--------+-----------+------+---------+------------------+
+| Name                                    | Usage     | Type      | BRAM | URAM | CE_REG | Pragma | Variable  | Impl | Latency | Bitwidth, Depth, |
+|                                         |           |           |      |      |        |        |           |      |         | Banks            |
++-----------------------------------------+-----------+-----------+------+------+--------+--------+-----------+------+---------+------------------+
+| + forward_propagation                   |           |           | 119  | 0    |        |        |           |      |         |                  |
+|   control_s_axi_U                       | interface | s_axilite |      |      |        |        |           |      |         |                  |
+|   gmem_m_axi_U                          | interface | m_axi     | 8    |      |        |        |           |      |         |                  |
+|  + forward_propagation_Pipeline_layer_1 |           |           | 60   | 0    |        |        |           |      |         |                  |
+|    W1_0_0_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_0    | auto | 1       | 8, 196, 1        |
+|    W1_0_1_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_1    | auto | 1       | 8, 196, 1        |
+|    W1_0_2_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_2    | auto | 1       | 8, 196, 1        |
+|    W1_0_3_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_3    | auto | 1       | 8, 196, 1        |
+|    W1_0_4_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_4    | auto | 1       | 9, 196, 1        |
+|    W1_0_5_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_5    | auto | 1       | 8, 196, 1        |
+|    W1_0_6_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_6    | auto | 1       | 8, 196, 1        |
+|    W1_0_7_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_7    | auto | 1       | 8, 196, 1        |
+|    W1_0_8_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_8    | auto | 1       | 9, 196, 1        |
+|    W1_0_9_U                             | rom_2p    |           | 1    |      | N      |        | W1_0_9    | auto | 1       | 8, 196, 1        |
+|    W1_0_10_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_10   | auto | 1       | 9, 196, 1        |
+|    W1_0_11_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_11   | auto | 1       | 7, 196, 1        |
+|    W1_0_12_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_12   | auto | 1       | 9, 196, 1        |
+|    W1_0_13_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_13   | auto | 1       | 8, 196, 1        |
+|    W1_0_14_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_14   | auto | 1       | 8, 196, 1        |
+|    W1_0_15_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_15   | auto | 1       | 8, 196, 1        |
+|    W1_0_16_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_16   | auto | 1       | 8, 196, 1        |
+|    W1_0_17_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_17   | auto | 1       | 8, 196, 1        |
+|    W1_0_18_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_18   | auto | 1       | 9, 196, 1        |
+|    W1_0_19_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_19   | auto | 1       | 9, 196, 1        |
+|    W1_0_20_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_20   | auto | 1       | 9, 196, 1        |
+|    W1_0_21_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_21   | auto | 1       | 8, 196, 1        |
+|    W1_0_22_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_22   | auto | 1       | 8, 196, 1        |
+|    W1_0_23_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_23   | auto | 1       | 9, 196, 1        |
+|    W1_0_24_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_24   | auto | 1       | 8, 196, 1        |
+|    W1_0_25_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_25   | auto | 1       | 8, 196, 1        |
+|    W1_0_26_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_26   | auto | 1       | 9, 196, 1        |
+|    W1_0_27_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_27   | auto | 1       | 9, 196, 1        |
+|    W1_0_28_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_28   | auto | 1       | 9, 196, 1        |
+|    W1_0_29_U                            | rom_2p    |           | 1    |      | N      |        | W1_0_29   | auto | 1       | 8, 196, 1        |
+|    W1_1_0_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_0    | auto | 1       | 8, 196, 1        |
+|    W1_1_1_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_1    | auto | 1       | 8, 196, 1        |
+|    W1_1_2_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_2    | auto | 1       | 8, 196, 1        |
+|    W1_1_3_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_3    | auto | 1       | 9, 196, 1        |
+|    W1_1_4_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_4    | auto | 1       | 9, 196, 1        |
+|    W1_1_5_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_5    | auto | 1       | 8, 196, 1        |
+|    W1_1_6_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_6    | auto | 1       | 8, 196, 1        |
+|    W1_1_7_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_7    | auto | 1       | 8, 196, 1        |
+|    W1_1_8_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_8    | auto | 1       | 9, 196, 1        |
+|    W1_1_9_U                             | rom_2p    |           | 1    |      | N      |        | W1_1_9    | auto | 1       | 8, 196, 1        |
+|    W1_1_10_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_10   | auto | 1       | 9, 196, 1        |
+|    W1_1_11_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_11   | auto | 1       | 8, 196, 1        |
+|    W1_1_12_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_12   | auto | 1       | 9, 196, 1        |
+|    W1_1_13_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_13   | auto | 1       | 8, 196, 1        |
+|    W1_1_14_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_14   | auto | 1       | 8, 196, 1        |
+|    W1_1_15_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_15   | auto | 1       | 8, 196, 1        |
+|    W1_1_16_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_16   | auto | 1       | 9, 196, 1        |
+|    W1_1_17_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_17   | auto | 1       | 8, 196, 1        |
+|    W1_1_18_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_18   | auto | 1       | 9, 196, 1        |
+|    W1_1_19_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_19   | auto | 1       | 9, 196, 1        |
+|    W1_1_20_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_20   | auto | 1       | 9, 196, 1        |
+|    W1_1_21_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_21   | auto | 1       | 8, 196, 1        |
+|    W1_1_22_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_22   | auto | 1       | 8, 196, 1        |
+|    W1_1_23_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_23   | auto | 1       | 9, 196, 1        |
+|    W1_1_24_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_24   | auto | 1       | 9, 196, 1        |
+|    W1_1_25_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_25   | auto | 1       | 8, 196, 1        |
+|    W1_1_26_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_26   | auto | 1       | 8, 196, 1        |
+|    W1_1_27_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_27   | auto | 1       | 9, 196, 1        |
+|    W1_1_28_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_28   | auto | 1       | 8, 196, 1        |
+|    W1_1_29_U                            | rom_2p    |           | 1    |      | N      |        | W1_1_29   | auto | 1       | 8, 196, 1        |
+|  + forward_propagation_Pipeline_layer_2 |           |           | 0    | 0    |        |        |           |      |         |                  |
+|    W2_0_U                               | rom_1p    |           |      |      | N      |        | W2_0      | auto | 1       | 7, 50, 1         |
+|    W2_1_U                               | rom_1p    |           |      |      | N      |        | W2_1      | auto | 1       | 10, 50, 1        |
+|    W2_2_U                               | rom_1p    |           |      |      | N      |        | W2_2      | auto | 1       | 10, 50, 1        |
+|    W2_3_U                               | rom_1p    |           |      |      | N      |        | W2_3      | auto | 1       | 9, 50, 1         |
+|    W2_4_U                               | rom_1p    |           |      |      | N      |        | W2_4      | auto | 1       | 9, 50, 1         |
+|    W2_5_U                               | rom_1p    |           |      |      | N      |        | W2_5      | auto | 1       | 9, 50, 1         |
+|    W2_6_U                               | rom_1p    |           |      |      | N      |        | W2_6      | auto | 1       | 10, 50, 1        |
+|    W2_7_U                               | rom_1p    |           |      |      | N      |        | W2_7      | auto | 1       | 10, 50, 1        |
+|    W2_8_U                               | rom_1p    |           |      |      | N      |        | W2_8      | auto | 1       | 9, 50, 1         |
+|    W2_9_U                               | rom_1p    |           |      |      | N      |        | W2_9      | auto | 1       | 7, 50, 1         |
+|    W2_10_U                              | rom_1p    |           |      |      | N      |        | W2_10     | auto | 1       | 9, 50, 1         |
+|    W2_11_U                              | rom_1p    |           |      |      | N      |        | W2_11     | auto | 1       | 7, 50, 1         |
+|    W2_12_U                              | rom_1p    |           |      |      | N      |        | W2_12     | auto | 1       | 10, 50, 1        |
+|    W2_13_U                              | rom_1p    |           |      |      | N      |        | W2_13     | auto | 1       | 9, 50, 1         |
+|    W2_14_U                              | rom_1p    |           |      |      | N      |        | W2_14     | auto | 1       | 9, 50, 1         |
+|    W2_15_U                              | rom_1p    |           |      |      | N      |        | W2_15     | auto | 1       | 10, 50, 1        |
+|    W2_16_U                              | rom_1p    |           |      |      | N      |        | W2_16     | auto | 1       | 10, 50, 1        |
+|    W2_17_U                              | rom_1p    |           |      |      | N      |        | W2_17     | auto | 1       | 10, 50, 1        |
+|    W2_18_U                              | rom_1p    |           |      |      | N      |        | W2_18     | auto | 1       | 9, 50, 1         |
+|    W2_19_U                              | rom_1p    |           |      |      | N      |        | W2_19     | auto | 1       | 9, 50, 1         |
+|    W2_20_U                              | rom_1p    |           |      |      | N      |        | W2_20     | auto | 1       | 9, 50, 1         |
+|    W2_21_U                              | rom_1p    |           |      |      | N      |        | W2_21     | auto | 1       | 9, 50, 1         |
+|    W2_22_U                              | rom_1p    |           |      |      | N      |        | W2_22     | auto | 1       | 7, 50, 1         |
+|    W2_23_U                              | rom_1p    |           |      |      | N      |        | W2_23     | auto | 1       | 10, 50, 1        |
+|    W2_24_U                              | rom_1p    |           |      |      | N      |        | W2_24     | auto | 1       | 9, 50, 1         |
+|    W2_25_U                              | rom_1p    |           |      |      | N      |        | W2_25     | auto | 1       | 9, 50, 1         |
+|    W2_26_U                              | rom_1p    |           |      |      | N      |        | W2_26     | auto | 1       | 9, 50, 1         |
+|    W2_27_U                              | rom_1p    |           |      |      | N      |        | W2_27     | auto | 1       | 10, 50, 1        |
+|    W2_28_U                              | rom_1p    |           |      |      | N      |        | W2_28     | auto | 1       | 10, 50, 1        |
+|    W2_29_U                              | rom_1p    |           |      |      | N      |        | W2_29     | auto | 1       | 9, 50, 1         |
+|  + forward_propagation_Pipeline_layer_3 |           |           | 51   | 0    |        |        |           |      |         |                  |
+|    W3_0_U                               | rom_2p    |           | 1    |      | N      |        | W3_0      | auto | 1       | 10, 392, 1       |
+|    W3_1_U                               | rom_2p    |           | 1    |      | N      |        | W3_1      | auto | 1       | 10, 392, 1       |
+|    W3_2_U                               | rom_2p    |           | 1    |      | N      |        | W3_2      | auto | 1       | 10, 392, 1       |
+|    W3_3_U                               | rom_2p    |           | 1    |      | N      |        | W3_3      | auto | 1       | 9, 392, 1        |
+|    W3_4_U                               | rom_2p    |           | 1    |      | N      |        | W3_4      | auto | 1       | 10, 392, 1       |
+|    W3_5_U                               | rom_2p    |           | 1    |      | N      |        | W3_5      | auto | 1       | 10, 392, 1       |
+|    W3_6_U                               | rom_2p    |           | 1    |      | N      |        | W3_6      | auto | 1       | 9, 392, 1        |
+|    W3_7_U                               | rom_2p    |           | 1    |      | N      |        | W3_7      | auto | 1       | 10, 392, 1       |
+|    W3_8_U                               | rom_2p    |           | 1    |      | N      |        | W3_8      | auto | 1       | 9, 392, 1        |
+|    W3_9_U                               | rom_2p    |           | 1    |      | N      |        | W3_9      | auto | 1       | 9, 392, 1        |
+|    W3_10_U                              | rom_2p    |           | 1    |      | N      |        | W3_10     | auto | 1       | 10, 392, 1       |
+|    W3_11_U                              | rom_2p    |           | 1    |      | N      |        | W3_11     | auto | 1       | 9, 392, 1        |
+|    W3_12_U                              | rom_2p    |           | 1    |      | N      |        | W3_12     | auto | 1       | 10, 392, 1       |
+|    W3_13_U                              | rom_2p    |           | 1    |      | N      |        | W3_13     | auto | 1       | 10, 392, 1       |
+|    W3_14_U                              | rom_2p    |           | 1    |      | N      |        | W3_14     | auto | 1       | 9, 392, 1        |
+|    W3_15_U                              | rom_2p    |           | 1    |      | N      |        | W3_15     | auto | 1       | 10, 392, 1       |
+|    W3_16_U                              | rom_2p    |           | 1    |      | N      |        | W3_16     | auto | 1       | 10, 392, 1       |
+|    W3_17_U                              | rom_2p    |           | 1    |      | N      |        | W3_17     | auto | 1       | 9, 392, 1        |
+|    W3_18_U                              | rom_2p    |           | 1    |      | N      |        | W3_18     | auto | 1       | 9, 392, 1        |
+|    W3_19_U                              | rom_2p    |           | 1    |      | N      |        | W3_19     | auto | 1       | 9, 392, 1        |
+|    W3_20_U                              | rom_2p    |           | 1    |      | N      |        | W3_20     | auto | 1       | 10, 392, 1       |
+|    W3_21_U                              | rom_2p    |           | 1    |      | N      |        | W3_21     | auto | 1       | 10, 392, 1       |
+|    W3_22_U                              | rom_2p    |           | 1    |      | N      |        | W3_22     | auto | 1       | 9, 392, 1        |
+|    W3_23_U                              | rom_2p    |           | 1    |      | N      |        | W3_23     | auto | 1       | 9, 392, 1        |
+|    W3_24_U                              | rom_2p    |           | 1    |      | N      |        | W3_24     | auto | 1       | 9, 392, 1        |
+|    W3_25_U                              | rom_2p    |           | 1    |      | N      |        | W3_25     | auto | 1       | 9, 392, 1        |
+|    W3_26_U                              | rom_2p    |           | 1    |      | N      |        | W3_26     | auto | 1       | 9, 392, 1        |
+|    W3_27_U                              | rom_2p    |           | 1    |      | N      |        | W3_27     | auto | 1       | 9, 392, 1        |
+|    W3_28_U                              | rom_2p    |           | 1    |      | N      |        | W3_28     | auto | 1       | 9, 392, 1        |
+|    W3_29_U                              | rom_2p    |           | 1    |      | N      |        | W3_29     | auto | 1       | 10, 392, 1       |
+|    W3_30_U                              | rom_2p    |           | 1    |      | N      |        | W3_30     | auto | 1       | 10, 392, 1       |
+|    W3_31_U                              | rom_2p    |           | 1    |      | N      |        | W3_31     | auto | 1       | 10, 392, 1       |
+|    W3_32_U                              | rom_2p    |           | 1    |      | N      |        | W3_32     | auto | 1       | 9, 392, 1        |
+|    W3_33_U                              | rom_2p    |           | 1    |      | N      |        | W3_33     | auto | 1       | 9, 392, 1        |
+|    W3_34_U                              | rom_2p    |           | 1    |      | N      |        | W3_34     | auto | 1       | 10, 392, 1       |
+|    W3_35_U                              | rom_2p    |           | 1    |      | N      |        | W3_35     | auto | 1       | 9, 392, 1        |
+|    W3_36_U                              | rom_2p    |           | 1    |      | N      |        | W3_36     | auto | 1       | 10, 392, 1       |
+|    W3_37_U                              | rom_2p    |           | 1    |      | N      |        | W3_37     | auto | 1       | 9, 392, 1        |
+|    W3_38_U                              | rom_2p    |           | 1    |      | N      |        | W3_38     | auto | 1       | 10, 392, 1       |
+|    W3_39_U                              | rom_2p    |           | 1    |      | N      |        | W3_39     | auto | 1       | 9, 392, 1        |
+|    W3_40_U                              | rom_2p    |           | 1    |      | N      |        | W3_40     | auto | 1       | 9, 392, 1        |
+|    W3_41_U                              | rom_2p    |           | 1    |      | N      |        | W3_41     | auto | 1       | 9, 392, 1        |
+|    W3_42_U                              | rom_2p    |           | 1    |      | N      |        | W3_42     | auto | 1       | 8, 392, 1        |
+|    W3_43_U                              | rom_2p    |           | 1    |      | N      |        | W3_43     | auto | 1       | 10, 392, 1       |
+|    W3_44_U                              | rom_2p    |           | 1    |      | N      |        | W3_44     | auto | 1       | 9, 392, 1        |
+|    W3_45_U                              | rom_2p    |           | 1    |      | N      |        | W3_45     | auto | 1       | 9, 392, 1        |
+|    W3_46_U                              | rom_2p    |           | 1    |      | N      |        | W3_46     | auto | 1       | 9, 392, 1        |
+|    W3_47_U                              | rom_2p    |           | 1    |      | N      |        | W3_47     | auto | 1       | 9, 392, 1        |
+|    W3_48_U                              | rom_2p    |           | 1    |      | N      |        | W3_48     | auto | 1       | 9, 392, 1        |
+|    W3_49_U                              | rom_2p    |           | 1    |      | N      |        | W3_49     | auto | 1       | 10, 392, 1       |
+|    tanh_vals_U                          | rom_2p    |           | 1    |      | N      |        | tanh_vals | auto | 1       | 9, 1024, 1       |
++-----------------------------------------+-----------+-----------+------+------+--------+--------+-----------+------+---------+------------------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Ignored Pragmas
++-----------------+------------------------------------------------------+------------------------------------------------+-------------------------------------------------------------------------------------------------------------------+
+| Type            | Options                                              | Location                                       | Messages                                                                                                          |
++-----------------+------------------------------------------------------+------------------------------------------------+-------------------------------------------------------------------------------------------------------------------+
+| INTERFACE       | mode=m_axi port=y offset=slave bundle=gmem depth=392 | in forward_propagation (../src/network.cpp:49) | Not implemented                                                                                                   |
+| ARRAY_PARTITION | variable=layer_1_out type=complete dim=1             | in forward_propagation (../src/network.cpp:57) | Ignoring array_partition pragma/directive on variable 'layer_1_out' because the variable is dead code (not used). |
+|                 |                                                      |                                                | Not implemented                                                                                                   |
++-----------------+------------------------------------------------------+------------------------------------------------+-------------------------------------------------------------------------------------------------------------------+
+
+* Inferred Pragmas
++----------------+-------------------------+-----------------------------------------------------------------------------------------------+--------------------------------+
+| Type           | Options                 | Location                                                                                      | Inferred From                  |
++----------------+-------------------------+-----------------------------------------------------------------------------------------------+--------------------------------+
+| INLINE         |                         | function in relu_hw (../src/network.cpp:27)                                                   | pipeline ../src/network.cpp:85 |
+| LOOP_TRIPCOUNT | min=50 max=50 avg=50    | loop layer_3_inner (../src/network.cpp:101:3) in forward_propagation (../src/network.cpp:101) | loop tripcount auto inferring  |
+| LOOP_TRIPCOUNT | min=392 max=392 avg=392 | loop layer_3 (../src/network.cpp:96:2) in forward_propagation (../src/network.cpp:96)         | loop tripcount auto inferring  |
+| LOOP_TRIPCOUNT | min=30 max=30 avg=30    | loop layer_2_inner (../src/network.cpp:88:3) in forward_propagation (../src/network.cpp:88)   | loop tripcount auto inferring  |
+| LOOP_TRIPCOUNT | min=50 max=50 avg=50    | loop layer_2 (../src/network.cpp:84:2) in forward_propagation (../src/network.cpp:84)         | loop tripcount auto inferring  |
+| LOOP_TRIPCOUNT | min=30 max=30 avg=30    | loop layer_1_act (../src/network.cpp:78:2) in forward_propagation (../src/network.cpp:78)     | loop tripcount auto inferring  |
+| LOOP_TRIPCOUNT | min=30 max=30 avg=30    | loop layer_1_inner (../src/network.cpp:70:3) in forward_propagation (../src/network.cpp:70)   | loop tripcount auto inferring  |
+| LOOP_TRIPCOUNT | min=392 max=392 avg=392 | loop layer_1 (../src/network.cpp:65:2) in forward_propagation (../src/network.cpp:65)         | loop tripcount auto inferring  |
++----------------+-------------------------+-----------------------------------------------------------------------------------------------+--------------------------------+
+
+* Implemented Pragmas
++-----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+
+| Type            | Options                                                                                                                                                                                                                                                              | Location                                       |
++-----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+
+| INTERFACE       | port=gmem mode=m_axi dir=inout bundle=gmem depth=98 latency=0 offset=slave bus_width=128 align_width=128 channel_id=0 channel_base_id=0 channel_max_id=0 ports=1 num_read_outstanding=16 num_write_outstanding=16 max_read_burst_length=16 max_write_burst_length=16 | in forward_propagation (../src/network.cpp:48) |
+| INTERFACE       | port=x mode=s_axilite bundle=control offsets=0x10:0x1c dir=in interrupt=false                                                                                                                                                                                        | in forward_propagation (../src/network.cpp:50) |
+| INTERFACE       | port=y mode=s_axilite bundle=control offsets=0x1c:0x28 dir=in interrupt=false                                                                                                                                                                                        | in forward_propagation (../src/network.cpp:51) |
+| INTERFACE       | port=return mode=s_axilite bundle=control offsets=0x10:0x10                                                                                                                                                                                                          | in forward_propagation (../src/network.cpp:52) |
+| ARRAY_PARTITION | dim=1 type=complete variable=layer_2_out                                                                                                                                                                                                                             | in forward_propagation (../src/network.cpp:58) |
+| ARRAY_PARTITION | dim=2 type=complete variable=W1                                                                                                                                                                                                                                      | in forward_propagation (../src/network.cpp:59) |
+| ARRAY_PARTITION | dim=1 type=cyclic factor=2 variable=W1                                                                                                                                                                                                                               | in forward_propagation (../src/network.cpp:60) |
+| ARRAY_PARTITION | dim=1 type=complete variable=W2                                                                                                                                                                                                                                      | in forward_propagation (../src/network.cpp:61) |
+| ARRAY_PARTITION | dim=1 type=complete variable=W3                                                                                                                                                                                                                                      | in forward_propagation (../src/network.cpp:62) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                 | in forward_propagation (../src/network.cpp:66) |
+| UNROLL          | factor=4                                                                                                                                                                                                                                                             | in forward_propagation (../src/network.cpp:67) |
+| UNROLL          |                                                                                                                                                                                                                                                                      | in forward_propagation (../src/network.cpp:79) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                 | in forward_propagation (../src/network.cpp:85) |
+| PIPELINE        | ii=1                                                                                                                                                                                                                                                                 | in forward_propagation (../src/network.cpp:97) |
+| UNROLL          | factor=2                                                                                                                                                                                                                                                             | in forward_propagation (../src/network.cpp:98) |
++-----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+
+
+

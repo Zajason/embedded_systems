@@ -1,0 +1,7 @@
+# d01: every innermost loop pipelined II=1, no partitioning
+syn.directive.pipeline=forward_propagation/read_input II=1
+syn.directive.pipeline=forward_propagation/layer_1_inner II=1
+syn.directive.pipeline=forward_propagation/layer_1_act II=1
+syn.directive.pipeline=forward_propagation/layer_2_inner II=1
+syn.directive.pipeline=forward_propagation/layer_3_inner II=1
+syn.directive.pipeline=forward_propagation/write_output II=1

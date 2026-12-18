@@ -1,0 +1,266 @@
+
+
+================================================================
+== Synthesis Summary Report of 'forward_propagation'
+================================================================
++ General Information: 
+    * Date:           Fri Dec 18 07:25:49 2026
+    * Version:        2026.2 (Build 6713330 on Nov  6 2026)
+    * Project:        hls
+    * Solution:       hls (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xczu3eg-sfvc784-2-e
+    
+
+* Performance & Resource Estimates: 
++-----------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+---------+---------+-----------+-----------+-----+
+|        Modules        | Issue|               | Iteration|         | Trip |          |       Latency       |      |         |         |           |           |     |
+|        & Loops        | Type | Violation Type|  Latency | Interval| Count| Pipelined| (cycles)|    (ns)   | Slack|  BRAM   |   DSP   |     FF    |    LUT    | URAM|
++-----------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+---------+---------+-----------+-----------+-----+
+|+ forward_propagation  |     -|              -|         -|    70996|     -|        no|    70995|  7.100e+05|  0.00|  30 (6%)|  2 (~0%)|  2155 (1%)|  3409 (4%)|    -|
+| o read_input          |     -|              -|         6|        -|   392|        no|     2352|  2.352e+04|  7.30|        -|        -|          -|          -|    -|
+| o layer_1             |     -|              -|        63|        -|   392|        no|    24696|  2.470e+05|  7.30|        -|        -|          -|          -|    -|
+|  o layer_1_inner      |     -|              -|         2|        -|    30|        no|       60|    600.000|  7.30|        -|        -|          -|          -|    -|
+| o layer_1_act         |     -|              -|         2|        -|    30|        no|       60|    600.000|  7.30|        -|        -|          -|          -|    -|
+| o layer_2             |     -|              -|        62|        -|    50|        no|     3100|  3.100e+04|  7.30|        -|        -|          -|          -|    -|
+|  o layer_2_inner      |     -|              -|         2|        -|    30|        no|       60|    600.000|  7.30|        -|        -|          -|          -|    -|
+| o layer_3             |     -|              -|       104|        -|   392|        no|    40768|  4.077e+05|  7.30|        -|        -|          -|          -|    -|
+|  o layer_3_inner      |     -|              -|         2|        -|    50|        no|      100|  1.000e+03|  7.30|        -|        -|          -|          -|    -|
++-----------------------+------+---------------+----------+---------+------+----------+---------+-----------+------+---------+---------+-----------+-----------+-----+
+    Name Prefix: '+' for module, 'o' for loop, '*' for dataflow
+
+
+================================================================
+== HW Interfaces
+================================================================
+* M_AXI
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| Interface  | Read/Write | Data Width | Address Width | Latency | Offset | Offset Interfaces | Register | Max Widen | Max Read     | Max Write    | Num Read    | Num Write   | Resource Estimate |
+|            |            | (SW->HW)   |               |         |        |                   |          | Bitwidth  | Burst Length | Burst Length | Outstanding | Outstanding |                   |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| m_axi_gmem | READ_WRITE | 32 -> 128  | 64            | 0       | slave  | s_axi_control     | 0        | 128       | 16           | 16           | 16          | 16          | BRAM=8            |
++------------+------------+------------+---------------+---------+--------+-------------------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+
+* S_AXILITE Interfaces
++---------------+------------+---------------+--------+----------+----------------+
+| Interface     | Data Width | Address Width | Offset | Register | Data Interface |
++---------------+------------+---------------+--------+----------+----------------+
+| s_axi_control | 32         | 6             | 16     | 0        | m_axi_gmem     |
++---------------+------------+---------------+--------+----------+----------------+
+
+* S_AXILITE Registers
++---------------+----------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| Interface     | Register | Offset | Width | Access | Description                      | Bit Fields                                                           |
++---------------+----------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| s_axi_control | CTRL     | 0x00   | 32    | RW     | Control signals                  | 0=AP_START 1=AP_DONE 2=AP_IDLE 3=AP_READY 7=AUTO_RESTART 9=INTERRUPT |
+| s_axi_control | GIER     | 0x04   | 32    | RW     | Global Interrupt Enable Register | 0=Enable                                                             |
+| s_axi_control | IP_IER   | 0x08   | 32    | RW     | IP Interrupt Enable Register     | 0=CHAN0_INT_EN 1=CHAN1_INT_EN                                        |
+| s_axi_control | IP_ISR   | 0x0c   | 32    | RW     | IP Interrupt Status Register     | 0=CHAN0_INT_ST 1=CHAN1_INT_ST                                        |
+| s_axi_control | x_1      | 0x10   | 32    | W      | Data signal of x                 |                                                                      |
+| s_axi_control | x_2      | 0x14   | 32    | W      | Data signal of x                 |                                                                      |
+| s_axi_control | y_1      | 0x1c   | 32    | W      | Data signal of y                 |                                                                      |
+| s_axi_control | y_2      | 0x20   | 32    | W      | Data signal of y                 |                                                                      |
++---------------+----------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------+
+| Interface | Type       | Ports     |
++-----------+------------+-----------+
+| ap_clk    | clock      | ap_clk    |
+| ap_rst_n  | reset      | ap_rst_n  |
+| interrupt | interrupt  | interrupt |
+| ap_ctrl   | ap_ctrl_hs |           |
++-----------+------------+-----------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+---------------+
+| Argument | Direction | Datatype      |
++----------+-----------+---------------+
+| x        | inout     | float const * |
+| y        | inout     | float*        |
++----------+-----------+---------------+
+
+* SW-to-HW Mapping
++----------+---------------+-----------+----------+-------------------------------+
+| Argument | HW Interface  | HW Type   | HW Usage | HW Info                       |
++----------+---------------+-----------+----------+-------------------------------+
+| x        | m_axi_gmem    | interface |          | channel=0                     |
+| x        | s_axi_control | register  | offset   | name=x_1 offset=0x10 range=32 |
+| x        | s_axi_control | register  | offset   | name=x_2 offset=0x14 range=32 |
+| y        | m_axi_gmem    | interface |          | channel=0                     |
+| y        | s_axi_control | register  | offset   | name=y_1 offset=0x1c range=32 |
+| y        | s_axi_control | register  | offset   | name=y_2 offset=0x20 range=32 |
++----------+---------------+-----------+----------+-------------------------------+
+
+
+================================================================
+== M_AXI Burst Information
+================================================================
+ Note: All burst requests might be further partitioned into multiple requests during RTL generation based on max_read_burst_length or max_write_burst_length settings.
+
+* Inferred Burst Summary
++--------------+-----------+--------+-------+
+| HW Interface | Direction | Length | Width |
++--------------+-----------+--------+-------+
+| m_axi_gmem   | read      | 98     | 128   |
+| m_axi_gmem   | write     | 98     | 128   |
++--------------+-----------+--------+-------+
+
+* All M_AXI Variable Accesses
++--------------+----------+--------------------------+-----------+--------------+--------+------------+-------------------------+
+| HW Interface | Variable | Access Location          | Direction | Burst Status | Length | Loop       | Loop Location           |
++--------------+----------+--------------------------+-----------+--------------+--------+------------+-------------------------+
+| m_axi_gmem   | x        | ../src/network.cpp:50:13 | read      | Widened      | 98     | read_input | ../src/network.cpp:49:2 |
+| m_axi_gmem   | x        | ../src/network.cpp:50:13 | read      | Inferred     | 392    | read_input | ../src/network.cpp:49:2 |
+| m_axi_gmem   | y        | ../src/network.cpp:87:8  | write     | Widened      | 98     | layer_3    | ../src/network.cpp:80:2 |
+| m_axi_gmem   | y        | ../src/network.cpp:87:8  | write     | Inferred     | 392    | layer_3    | ../src/network.cpp:80:2 |
++--------------+----------+--------------------------+-----------+--------------+--------+------------+-------------------------+
+
+
+================================================================
+== Bind Op Report
+================================================================
++-----------------------------------+-----+--------+---------------+-----------+------------------------+---------+
+| Name                              | DSP | Pragma | Variable      | Op        | Impl                   | Latency |
++-----------------------------------+-----+--------+---------------+-----------+------------------------+---------+
+| + forward_propagation             | 2   |        |               |           |                        |         |
+|   icmp_ln49_fu_606_p2             |     |        | icmp_ln49     | seteq     | auto                   | 0       |
+|   add_ln49_fu_612_p2              |     |        | add_ln49      | add       | fabric                 | 0       |
+|   icmp_ln50_fu_622_p2             |     |        | icmp_ln50     | seteq     | auto                   | 0       |
+|   fpext_32ns_64_2_no_dsp_1_U1     |     |        | pf            | fpext     | auto                   | 1       |
+|   sub_ln50_fu_715_p2              |     |        | sub_ln50      | sub       | fabric                 | 0       |
+|   select_ln50_fu_721_p3           |     |        | select_ln50   | select    | auto_sel               | 0       |
+|   icmp_ln50_1_fu_729_p2           |     |        | icmp_ln50_1   | seteq     | auto                   | 0       |
+|   sub_ln50_1_fu_735_p2            |     |        | sub_ln50_1    | sub       | fabric                 | 0       |
+|   icmp_ln50_2_fu_749_p2           |     |        | icmp_ln50_2   | setgt     | auto                   | 0       |
+|   add_ln50_fu_755_p2              |     |        | add_ln50      | add       | fabric                 | 0       |
+|   sub_ln50_2_fu_765_p2            |     |        | sub_ln50_2    | sub       | fabric                 | 0       |
+|   select_ln50_1_fu_771_p3         |     |        | select_ln50_1 | select    | auto_sel               | 0       |
+|   icmp_ln50_3_fu_779_p2           |     |        | icmp_ln50_3   | seteq     | auto                   | 0       |
+|   icmp_ln50_4_fu_789_p2           |     |        | icmp_ln50_4   | setlt     | auto                   | 0       |
+|   select_ln50_4_fu_795_p3         |     |        | select_ln50_4 | select    | auto_sel               | 0       |
+|   ashr_ln50_fu_807_p2             |     |        | ashr_ln50     | ashr      | auto_pipe              | 0       |
+|   select_ln50_2_fu_817_p3         |     |        | select_ln50_2 | select    | auto_sel               | 0       |
+|   icmp_ln50_5_fu_825_p2           |     |        | icmp_ln50_5   | setgt     | auto                   | 0       |
+|   icmp_ln50_6_fu_831_p2           |     |        | icmp_ln50_6   | setlt     | auto                   | 0       |
+|   shl_ln50_fu_841_p2              |     |        | shl_ln50      | shl       | auto_pipe              | 0       |
+|   storemerge5_i_fu_927_p8         |     |        | select_ln50_3 | select    | auto_sel               | 0       |
+|   tmp_2_fu_861_p2                 |     |        | add_ln50_1    | add       | fabric                 | 0       |
+|   bitselect_1ns_54ns_6ns_1_1_1_U2 |     |        | tmp_2         | bitselect | auto                   | 0       |
+|   cond63_i_fu_869_p3              |     |        | cond63_i      | select    | auto_sel               | 0       |
+|   storemerge5_i_fu_927_p6         |     |        | add_ln50_2    | add       | fabric                 | 0       |
+|   xor_ln50_fu_887_p2              |     |        | xor_ln50      | xor       | auto                   | 0       |
+|   and_ln50_fu_893_p2              |     |        | and_ln50      | and       | auto                   | 0       |
+|   or_ln50_fu_899_p2               |     |        | or_ln50       | or        | auto                   | 0       |
+|   xor_ln50_1_fu_905_p2            |     |        | xor_ln50_1    | xor       | auto                   | 0       |
+|   and_ln50_1_fu_911_p2            |     |        | and_ln50_1    | and       | auto                   | 0       |
+|   sparsemux_9_3_10_1_1_U3         |     |        | storemerge5_i | sparsemux | onehotencoding_realdef | 0       |
+|   icmp_ln54_fu_954_p2             |     |        | icmp_ln54     | seteq     | auto                   | 0       |
+|   add_ln54_fu_960_p2              |     |        | add_ln54      | add       | fabric                 | 0       |
+|   sub_ln58_fu_994_p2              |     |        | sub_ln58      | sub       | fabric                 | 0       |
+|   icmp_ln57_fu_1000_p2            |     |        | icmp_ln57     | seteq     | auto                   | 0       |
+|   icmp_ln56_fu_1009_p2            |     |        | icmp_ln56     | seteq     | auto                   | 0       |
+|   add_ln56_fu_1015_p2             |     |        | add_ln56      | add       | fabric                 | 0       |
+|   add_ln58_fu_1030_p2             |     |        | add_ln58      | add       | fabric                 | 0       |
+|   last_1_fu_1044_p3               |     |        | last_1        | select    | auto_sel               | 0       |
+|   mul_9s_10s_19_1_1_U4            |     |        | mul_ln58      | mul       | auto                   | 0       |
+|   term_1_fu_1082_p2               |     |        | term_1        | add       | fabric                 | 0       |
+|   add_ln59_fu_1092_p2             |     |        | add_ln59      | add       | fabric                 | 0       |
+|   icmp_ln64_fu_1102_p2            |     |        | icmp_ln64     | seteq     | auto                   | 0       |
+|   add_ln64_fu_1108_p2             |     |        | add_ln64      | add       | fabric                 | 0       |
+|   select_ln17_fu_1141_p3          |     |        | select_ln17   | select    | auto_sel               | 0       |
+|   icmp_ln69_fu_1157_p2            |     |        | icmp_ln69     | seteq     | auto                   | 0       |
+|   add_ln69_fu_1163_p2             |     |        | add_ln69      | add       | fabric                 | 0       |
+|   icmp_ln72_fu_1196_p2            |     |        | icmp_ln72     | seteq     | auto                   | 0       |
+|   add_ln72_fu_1202_p2             |     |        | add_ln72      | add       | fabric                 | 0       |
+|   add_ln73_1_fu_1213_p2           |     |        | add_ln73_1    | add       | fabric                 | 0       |
+|   add_ln73_fu_1219_p2             |     |        | add_ln73      | add       | fabric                 | 0       |
+|   mul_17s_10s_27_1_1_U5           | 1   |        | mul_ln73      | mul       | auto                   | 0       |
+|   select_ln17_1_fu_1241_p3        |     |        | select_ln17_1 | select    | auto_sel               | 0       |
+|   icmp_ln80_fu_1315_p2            |     |        | icmp_ln80     | seteq     | auto                   | 0       |
+|   add_ln80_fu_1321_p2             |     |        | add_ln80      | add       | fabric                 | 0       |
+|   icmp_ln83_fu_1335_p2            |     |        | icmp_ln83     | seteq     | auto                   | 0       |
+|   add_ln83_fu_1341_p2             |     |        | add_ln83      | add       | fabric                 | 0       |
+|   add_ln84_1_fu_1352_p2           |     |        | add_ln84_1    | add       | fabric                 | 0       |
+|   add_ln84_fu_1358_p2             |     |        | add_ln84      | add       | fabric                 | 0       |
+|   mul_16ns_10s_26_1_1_U6          | 1   |        | mul_ln84      | mul       | auto                   | 0       |
+|   icmp_ln24_fu_1462_p2            |     |        | icmp_ln24     | setgt     | auto                   | 0       |
+|   icmp_ln26_fu_1468_p2            |     |        | icmp_ln26     | setlt     | auto                   | 0       |
+|   xor_ln31_fu_1376_p2             |     |        | xor_ln31      | xor       | auto                   | 0       |
+|   xor_ln24_fu_1478_p2             |     |        | xor_ln24      | xor       | auto                   | 0       |
+|   and_ln26_fu_1484_p2             |     |        | and_ln26      | and       | auto                   | 0       |
+|   sparsemux_7_2_10_1_1_U7         |     |        | ref_tmp       | sparsemux | onehotencoding_realdef | 0       |
+|   icmp_ln87_fu_1522_p2            |     |        | icmp_ln87     | seteq     | auto                   | 0       |
+|   sub_ln87_fu_1536_p2             |     |        | sub_ln87      | sub       | fabric                 | 0       |
+|   select_ln87_fu_1542_p3          |     |        | select_ln87   | select    | auto_sel               | 0       |
+|   ctlz_17_17_1_1_U8               |     |        | tmp_s         | ctlz      | auto                   | 0       |
+|   add_ln87_fu_1574_p2             |     |        | add_ln87      | add       | fabric                 | 0       |
+|   shl_ln87_fu_1584_p2             |     |        | shl_ln87      | shl       | auto_pipe              | 0       |
+|   select_ln87_1_fu_1612_p3        |     |        | select_ln87_1 | select    | auto_sel               | 0       |
+|   sub_ln87_1_fu_1620_p2           |     |        | sub_ln87_1    | sub       | fabric                 | 0       |
+|   add_ln87_1_fu_1630_p2           |     |        | add_ln87_1    | add       | fabric                 | 0       |
+|   empty_43_fu_1660_p3             |     |        | empty_43      | select    | auto_sel               | 0       |
+|   icmp_ln87_1_fu_1399_p2          |     |        | icmp_ln87_1   | seteq     | auto                   | 0       |
+|   select_ln87_2_fu_1699_p3        |     |        | select_ln87_2 | select    | auto_sel               | 0       |
++-----------------------------------+-----+--------+---------------+-----------+------------------------+---------+
+
+
+================================================================
+== Storage Report
+================================================================
++-----------------------+--------------+-----------+------+------+--------+--------+-------------+------+---------+------------------+
+| Name                  | Usage        | Type      | BRAM | URAM | CE_REG | Pragma | Variable    | Impl | Latency | Bitwidth, Depth, |
+|                       |              |           |      |      |        |        |             |      |         | Banks            |
++-----------------------+--------------+-----------+------+------+--------+--------+-------------+------+---------+------------------+
+| + forward_propagation |              |           | 30   | 0    |        |        |             |      |         |                  |
+|   control_s_axi_U     | interface    | s_axilite |      |      |        |        |             |      |         |                  |
+|   gmem_m_axi_U        | interface    | m_axi     | 8    |      |        |        |             |      |         |                  |
+|   xbuf_U              | ram_1p array |           | 1    |      | N      |        | xbuf        | auto | 1       | 10, 392, 1       |
+|   layer_1_out_U       | ram_1p array |           |      |      | N      |        | layer_1_out | auto | 1       | 17, 30, 1        |
+|   layer_2_out_U       | ram_1p array |           |      |      | N      |        | layer_2_out | auto | 1       | 16, 50, 1        |
+|   W1_U                | rom_1p       |           | 6    |      | N      |        | W1          | auto | 1       | 9, 11760, 1      |
+|   W2_U                | rom_1p       |           | 2    |      | N      |        | W2          | auto | 1       | 10, 1500, 1      |
+|   W3_U                | rom_1p       |           | 12   |      | N      |        | W3          | auto | 1       | 10, 19600, 1     |
+|   tanh_vals_U         | rom_1p       |           | 1    |      | N      |        | tanh_vals   | auto | 1       | 9, 1024, 1       |
++-----------------------+--------------+-----------+------+------+--------+--------+-------------+------+---------+------------------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Ignored Pragmas
++-----------+------------------------------------------------------+------------------------------------------------+-----------------+
+| Type      | Options                                              | Location                                       | Messages        |
++-----------+------------------------------------------------------+------------------------------------------------+-----------------+
+| INTERFACE | mode=m_axi port=y offset=slave bundle=gmem depth=392 | in forward_propagation (../src/network.cpp:38) | Not implemented |
+| INTERFACE | mode=s_axilite port=return bundle=control            | in forward_propagation (../src/network.cpp:41) | Not implemented |
++-----------+------------------------------------------------------+------------------------------------------------+-----------------+
+
+* Inferred Pragmas
++----------------+-------------------------+---------------------------------------------------------------------------------------------+-------------------------------+
+| Type           | Options                 | Location                                                                                    | Inferred From                 |
++----------------+-------------------------+---------------------------------------------------------------------------------------------+-------------------------------+
+| LOOP_TRIPCOUNT | min=50 max=50 avg=50    | loop layer_3_inner (../src/network.cpp:83:3) in forward_propagation (../src/network.cpp:83) | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=392 max=392 avg=392 | loop layer_3 (../src/network.cpp:80:2) in forward_propagation (../src/network.cpp:80)       | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=30 max=30 avg=30    | loop layer_2_inner (../src/network.cpp:72:3) in forward_propagation (../src/network.cpp:72) | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=50 max=50 avg=50    | loop layer_2 (../src/network.cpp:69:2) in forward_propagation (../src/network.cpp:69)       | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=30 max=30 avg=30    | loop layer_1_act (../src/network.cpp:64:2) in forward_propagation (../src/network.cpp:64)   | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=30 max=30 avg=30    | loop layer_1_inner (../src/network.cpp:56:3) in forward_propagation (../src/network.cpp:56) | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=392 max=392 avg=392 | loop layer_1 (../src/network.cpp:54:2) in forward_propagation (../src/network.cpp:54)       | loop tripcount auto inferring |
+| LOOP_TRIPCOUNT | min=392 max=392 avg=392 | loop read_input (../src/network.cpp:49:2) in forward_propagation (../src/network.cpp:49)    | loop tripcount auto inferring |
++----------------+-------------------------+---------------------------------------------------------------------------------------------+-------------------------------+
+
+* Implemented Pragmas
++-----------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+
+| Type      | Options                                                                                                                                                                                                                                                              | Location                                       |
++-----------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+
+| INTERFACE | port=gmem mode=m_axi dir=inout bundle=gmem depth=98 latency=0 offset=slave bus_width=128 align_width=128 channel_id=0 channel_base_id=0 channel_max_id=0 ports=1 num_read_outstanding=16 num_write_outstanding=16 max_read_burst_length=16 max_write_burst_length=16 | in forward_propagation (../src/network.cpp:37) |
+| INTERFACE | port=x mode=s_axilite bundle=control offsets=0x10:0x1c dir=in interrupt=false                                                                                                                                                                                        | in forward_propagation (../src/network.cpp:39) |
+| INTERFACE | port=y mode=s_axilite bundle=control offsets=0x1c:0x28 dir=in interrupt=false                                                                                                                                                                                        | in forward_propagation (../src/network.cpp:40) |
++-----------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------+
+
+

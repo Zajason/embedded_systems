@@ -1,0 +1,8 @@
+# downloaded material, not ours
+HLS_Lab_6_Material/
+HLS_Lab_6_Material.zip
+
+# build outputs (regenerate with scripts/)
+build/
+*/build/
+*.log

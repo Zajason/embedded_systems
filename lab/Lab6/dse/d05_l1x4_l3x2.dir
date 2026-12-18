@@ -1,0 +1,18 @@
+# d05: d03 + 4 input pixels per cycle in layer_1, 2 output pixels per cycle in layer_3
+syn.directive.pipeline=forward_propagation/read_input II=1
+syn.directive.pipeline=forward_propagation/layer_1 II=1
+syn.directive.unroll=forward_propagation/layer_1_act
+syn.directive.pipeline=forward_propagation/layer_2 II=1
+syn.directive.pipeline=forward_propagation/layer_3 II=1
+syn.directive.pipeline=forward_propagation/write_output II=1
+syn.directive.array_partition=forward_propagation layer_1_out type=complete dim=1
+syn.directive.array_partition=forward_propagation layer_2_out type=complete dim=1
+syn.directive.array_partition=forward_propagation W1 type=complete dim=2
+syn.directive.array_partition=forward_propagation W2 type=complete dim=1
+syn.directive.array_partition=forward_propagation W3 type=complete dim=1
+syn.directive.unroll=forward_propagation/read_input factor=4
+syn.directive.unroll=forward_propagation/write_output factor=4
+syn.directive.array_partition=forward_propagation xbuf type=cyclic factor=4 dim=1
+syn.directive.array_partition=forward_propagation ybuf type=cyclic factor=4 dim=1
+syn.directive.unroll=forward_propagation/layer_1 factor=4
+syn.directive.unroll=forward_propagation/layer_3 factor=2

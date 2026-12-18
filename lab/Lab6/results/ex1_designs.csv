@@ -1,0 +1,8 @@
+design,latency_cycles,latency_us,timing_issue,slack_ns,BRAM_18K,DSP,FF,LUT,loops
+d00_none,72172,721.7,none,0.00,31,2,2194,3475,"read_input:II=-,lat=2352 layer_1:II=-,lat=24696 layer_1_inner:II=-,lat=60 layer_1_act:II=-,lat=60 layer_2:II=-,lat=3100 layer_2_inner:II=-,lat=60 layer_3:II=-,lat=40768 layer_3_inner:II=-,lat=100 write_output:II=-,lat=1176"
+d01_pipe_inner,33724,337.2,none,0.00,31,4,2605,4296,"read_input:II=1,lat=395 layer_1_layer_1_inner:II=1,lat=11760 layer_1_act:II=1,lat=30 layer_2_layer_2_inner:II=1,lat=1503 layer_3_layer_3_inner:II=1,lat=19605 write_output:II=1,lat=393"
+d02_pipe_outer,1659,16.6,none,0.00,91,80,5990,9914,"read_input:II=1,lat=395 layer_1:II=1,lat=392 layer_2:II=1,lat=50 layer_3:II=1,lat=395 write_output:II=1,lat=393"
+d03_io4,1071,10.7,none,0.00,93,80,6146,12269,"read_input:II=1,lat=101 layer_1:II=1,lat=392 layer_2:II=1,lat=50 layer_3:II=1,lat=395 write_output:II=1,lat=99"
+d04_l1x2_l3x2,679,6.8,none,0.00,93,130,6247,16931,"read_input:II=1,lat=101 layer_1:II=1,lat=196 layer_2:II=1,lat=50 layer_3:II=1,lat=199 write_output:II=1,lat=99"
+d05_l1x4_l3x2,581,5.8,none,0.00,123,130,6246,22512,"read_input:II=1,lat=101 layer_1:II=1,lat=98 layer_2:II=1,lat=50 layer_3:II=1,lat=199 write_output:II=1,lat=99"
+d06_l1x4_l3x4,483,4.8,none,0.00,174,230,6287,25875,"read_input:II=1,lat=101 layer_1:II=1,lat=98 layer_2:II=1,lat=50 layer_3:II=1,lat=101 write_output:II=1,lat=99"

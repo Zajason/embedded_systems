@@ -1,0 +1,6 @@
+BITS = 3, LUT size = 32, images = 1000
+Max pixel error (0..255) : 255
+MSE (0..255)             : 4554.917
+PSNR (generated pixels)  : 11.55 dB
+NOTE: BITS < 8, quality check reported only (expected degradation)
+TEST PASSED

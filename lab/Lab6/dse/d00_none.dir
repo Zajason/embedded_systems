@@ -1,0 +1,1 @@
+# d00: no directives (the optimized source with its PIPELINE/UNROLL/ARRAY_PARTITION pragmas removed)
