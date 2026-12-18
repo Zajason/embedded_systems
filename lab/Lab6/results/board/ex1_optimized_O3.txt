@@ -1,0 +1,24 @@
+﻿# ex1_optimized_O3  2026-12-18T10:38:20  (COM8)
+
+=== GAN generator: HLS IP vs Cortex-A53 (standalone) ===
+IP base address : 0xa0000000
+Images          : 1000
+Timer           : 33333328 ticks/s
+Starting hardware calculations...
+Hardware calculations finished.
+Starting software calculations...
+Software calculations finished.
+
+Hardware time / image :      164.4 ticks  (    4.93 us)
+Software time / image :     6978.4 ticks  (  209.35 us)
+Speed-Up              :     42.448
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+  idx 10 : max error  16, PSNR  39.67 dB
+  idx 11 : max error  17, PSNR  39.56 dB
+  idx 12 : max error  13, PSNR  44.05 dB
+
+Done.
+

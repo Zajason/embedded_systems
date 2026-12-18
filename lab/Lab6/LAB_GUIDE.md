@@ -78,7 +78,7 @@ final `Done.` and saves it. A good run looks like this (numbers differ per run):
 === GAN generator: HLS IP vs Cortex-A53 (standalone) ===
 IP base address : 0xa0000000
 Images          : 1000
-Timer           : 99999990 ticks/s
+Timer           : 33333328 ticks/s
 Starting hardware calculations...
 ...
 Hardware time / image :      ...  ticks  (    ... us)
@@ -181,7 +181,7 @@ git add lab/Lab6/results; git commit -m "Lab 6: board and PYNQ results"; git pus
 
 HLS estimate of the kernel alone (100 MHz). The board's "Hardware time / image" adds the host's
 cache flush/invalidate, register writes and polling, a few µs per image, so it will be somewhat higher.
-The timer runs at ~100 MHz, so its ticks are close to PL clock cycles.
+The timer runs at 33.33 MHz (it printed 33333328 ticks/s): 1 tick = 3 PL cycles at 100 MHz.
 
 | Design | Kernel cycles | Kernel time | Vivado slack | LUT | FF | BRAM tiles | DSP | Quality vs float (max error / PSNR) |
 |---|---|---|---|---|---|---|---|---|

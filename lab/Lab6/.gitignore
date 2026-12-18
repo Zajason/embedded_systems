@@ -6,3 +6,6 @@ HLS_Lab_6_Material.zip
 build/
 */build/
 *.log
+
+# results zip from PYNQ (its contents are committed unzipped in results/pynq/)
+results/pynq/results_lab6.zip
