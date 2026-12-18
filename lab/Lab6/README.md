@@ -3,6 +3,7 @@
 The assignment is `Exercise6_HLS_GAN.pdf`. The course material (`HLS_Lab_6_Material/`, downloaded
 from the course Google Drive link, not committed) holds the given code, weights and data.
 **How to run everything in the lab: [LAB_GUIDE.md](LAB_GUIDE.md).**
+**Report: [report/lab6_report.pdf](report/lab6_report.pdf)** ([LaTeX source](report/lab6_report.tex)).
 
 ## Where each question is answered
 
@@ -12,7 +13,7 @@ from the course Google Drive link, not committed) holds the given code, weights 
 | 1B | Baseline on the board, host -O2 | `build/lab/ex1_baseline/ex1_baseline_O2.elf` → `results/board/ex1_baseline_O2.txt` |
 | 1C | Design-space exploration | `dse/*.dir` + `dse/network_dse.cpp` → `results/ex1_designs.csv`, `results/dse/*.rpt` |
 | 1C | Optimized design on the board | `ex1_optimized/src/network.cpp` → `results/board/ex1_optimized_O2.txt` |
-| 1D | Per-loop latency, Bind Op report | `results/hw/ex1_optimized_csynth.rpt`, `results/hw/ex1_optimized_bind_op.rpt` |
+| 1D | Per-loop latency, Bind Op report | `results/hw/ex1_optimized_csynth.rpt`, `results/hw/ex1_optimized_bind_op.txt` |
 | 1E | Host -O3 | `results/board/ex1_optimized_O3.txt` (and `ex1_baseline_O3.txt`) |
 | 2A | Images idx 10-12, SW vs HW (8 bit) | `notebook/lab6_part2.ipynb` on PYNQ → `results/pynq/` |
 | 2B | GAN_BITS = 4 and 10 | `ex2_bits4/`, `ex2_bits10/` (same source, other `GAN_BITS`) → `results/pynq/` |
@@ -32,7 +33,7 @@ dse/                 Exercise 1C directive sets (d00..d06) and their pragma-free
 notebook/            plot_output.ipynb (given) and lab6_part2.ipynb (ours: all bit widths in one run)
 scripts/             the whole flow, see below
 results/             reports, CSVs, board and PYNQ outputs
-report/              the report (LaTeX)
+report/              the report: lab6_report.tex, the PDF, figures/
 ```
 
 `hls_config.cfg` of every design: part `xczu3eg-sfvc784-2-e`, top `forward_propagation`, clock 10 ns,

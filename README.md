@@ -9,6 +9,7 @@ Achilleas-Odysseas Metsis, Iason Zakynthinos.
 | [Lab 2](lab/Lab2) | Dynamic data type refinement (DDTR) and dynamic memory management (DMM) of YOLOv5 Non-Maximum Suppression | AUP-ZU3 (Zynq UltraScale+, Cortex-A53) | [lab2_el23408.pdf](lab/Lab2/report/lab2_el23408.pdf) ([source](lab/Lab2/report/lab2_report.tex)) |
 | [Lab 4](lab/Lab4) | Cross-compiling for ARM (crosstool-ng, Linaro), building a Linux kernel with a new system call | QEMU vexpress-a9 (Cortex-A9), Debian armhf | [lab4_report.pdf](lab/Lab4/report/lab4_report.pdf) ([source](lab/Lab4/report/lab4_report.tex)) |
 | [Lab 5](lab/Lab5) | High-Level Synthesis: FPGA accelerator for a KNN movie recommender (Vitis HLS, Vivado) | AUP-ZU3 (Zynq UltraScale+ PL + Cortex-A53) | [lab5_report.pdf](lab/Lab5/report/lab5_report.pdf) |
+| [Lab 6](lab/Lab6) | HLS acceleration of a GAN generator (MNIST image completion), quality vs. bit width on PYNQ | AUP-ZU3 (Zynq UltraScale+ PL + Cortex-A53), PYNQ | [lab6_report.pdf](lab/Lab6/report/lab6_report.pdf) ([source](lab/Lab6/report/lab6_report.tex)) |
 
 ---
 

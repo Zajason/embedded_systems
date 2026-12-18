@@ -1,0 +1,566 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage{iftex}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[LGR,T1]{fontenc}
+    \usepackage[greek,english]{babel}
+    \usepackage{alphabeta}
+    \addto\captionsenglish{%
+        \renewcommand{\abstractname}{Περίληψη}%
+        \renewcommand{\tablename}{Πίνακας}%
+        \renewcommand{\figurename}{Σχήμα}%
+    }
+\else
+    \usepackage{fontspec}
+    \usepackage[greek, bidi=basic, provide=*]{babel}
+    \babelprovide[import, onchar=ids fonts]{english}
+    \babelfont{rm}{Noto Sans}
+    \babelfont{sf}{Noto Sans}
+    \babelfont{tt}{Noto Sans Mono}
+\fi
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{xspace}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{babel}
+\usepackage[unicode]{hyperref}
+
+\setlength{\emergencystretch}{3em}
+
+\definecolor{codeborder}{rgb}{0.75, 0.78, 0.82}
+\definecolor{linkblue}{rgb}{0.10, 0.30, 0.65}
+\definecolor{paretored}{rgb}{0.80, 0.15, 0.15}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue
+}
+
+\newcommand{\us}{\,$\mu$s\xspace}
+
+% Διάγραμμα Pareto: #1 = ετικέτα άξονα y, #2 = όλα τα σημεία, #3 = σημεία Pareto
+\newcommand{\paretoplot}[3]{%
+\begin{tikzpicture}
+\begin{axis}[
+    width=\linewidth, height=6.2cm,
+    xmode=log, xmin=1.5, xmax=2000,
+    xlabel={Καθυστέρηση ($\mu$s, εκτίμηση HLS)}, ylabel={#1},
+    grid=major, grid style={gray!25},
+    tick label style={font=\scriptsize}, label style={font=\small},
+    legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east},
+]
+\addplot[only marks, mark=*, mark size=1.8pt, color=linkblue,
+    nodes near coords, point meta=explicit symbolic,
+    every node near coord/.style={font=\tiny, anchor=south west, inner sep=1pt}]
+    coordinates {#2};
+\addlegendentry{Σημεία σχεδίασης}
+\addplot[thick, dashed, color=paretored, mark=o, mark size=3pt] coordinates {#3};
+\addlegendentry{Μέτωπο Pareto}
+\end{axis}
+\end{tikzpicture}}
+
+\title{
+    \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}\\
+    \large Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών\\
+    \vspace{0.3cm}
+    \textbf{Σχεδίαση Ενσωματωμένων Συστημάτων}\\
+    \vspace{0.2cm}
+    \Large 6η Εργαστηριακή Αναφορά: Επιτάχυνση του Generator ενός GAN με HLS στην Πλακέτα AUP-ZU3
+}
+\author{ΜΕΤΣΗΣ ΑΧΙΛΛΕΑΣ-ΟΔΥΣΣΕΑΣ 03117403 , ΙΑΣΩΝ-ΔΑΝΙΗΛ ΖΑΚΥΝΘΙΝΟΣ 03123408}
+\date{Δεκέμβριος 2026}
+
+\begin{document}
+
+\maketitle
+
+\vspace{0.3cm}
+
+\begin{abstract}
+Στην παρούσα εργαστηριακή άσκηση επιταχύνουμε με Σύνθεση Υψηλού Επιπέδου (Vitis HLS 2026.2) τη συνάρτηση \texttt{forward\_propagation}, δηλαδή τον generator ενός GAN που συμπληρώνει το κάτω μισό χειρόγραφων ψηφίων του MNIST με βάση το πάνω μισό τους. Το δίκτυο έχει τρία πλήρως συνδεδεμένα επίπεδα (392$\to$30$\to$50$\to$392, με ReLU και tanh) και 32.860 πολλαπλασιασμούς-προσθέσεις ανά εικόνα, όλους σε αριθμητική σταθερής υποδιαστολής. Η αρχική υλοποίηση στο PL του Zynq UltraScale+ (\texttt{xczu3eg}, 100~MHz) χρειάζεται 70.995 κύκλους ανά εικόνα και είναι τρεις φορές πιο αργή από τον ARM Cortex-A53 (0.34$\times$). Μετά από εξερεύνηση του χώρου σχεδίασης καταλήξαμε σε μια υλοποίηση όπου όλοι οι βρόχοι λειτουργούν σε διοχέτευση με II=1 και τα δύο άκρα του δικτύου επικαλύπτονται με τη μεταφορά από και προς τη DDR: \textbf{278 κύκλοι} ανά εικόνα (255$\times$ λιγότεροι) και επιτάχυνση \textbf{48.9$\times$} στην πλακέτα (42.4$\times$ όταν ο κώδικας του ARM μεταγλωττίζεται με -O3). Στο δεύτερο μέρος, μέσα από το Jupyter Lab του PYNQ, μετρήσαμε την ποιότητα ανακατασκευής για ακρίβεια 3 έως 10 κλασματικών bit: με 8 bit η έξοδος είναι οπτικά ίδια με το λογισμικό (PSNR 38.2~dB), με 4 bit τα ψηφία αλλοιώνονται (12.8~dB), ενώ με 10 bit φτάνουμε τα 50.4~dB χωρίς καμία επιβάρυνση στην ταχύτητα.
+\end{abstract}
+
+% =============================================================================
+\section{Περιβάλλον, Ροή Εργασίας και Προβλήματα}
+% =============================================================================
+
+Όπως και στην προηγούμενη άσκηση, όλη η ανάπτυξη (προσομοίωση C, σύνθεση, πακετάρισμα, bitstream στο Vivado, πλατφόρμα και εφαρμογή στο Vitis) έγινε σε Windows με Vitis/Vivado 2026.2, και αυτοματοποιήσαμε τη ροή με σενάρια εντολών ώστε κάθε υλοποίηση να χτίζεται με τον ίδιο τρόπο:
+
+\begin{itemize}
+    \item \texttt{hls.sh}: τρέχει προσομοίωση, σύνθεση ή πακετάρισμα για μία σχεδίαση (φάκελος με \texttt{hls\_config.cfg}).
+    \item \texttt{run\_dse.sh}: συνθέτει όλους τους συνδυασμούς οδηγιών του ερωτήματος 1Γ (\texttt{dse/*.dir}) και γράφει τα αποτελέσματα στο \texttt{results/ex1\_designs.csv}.
+    \item \texttt{bits\_sweep.sh}: για \texttt{GAN\_BITS} από 3 έως 10 τρέχει προσομοίωση C (και τις 1000 εικόνες) και σύνθεση, και γράφει το \texttt{results/ex2\_bits.csv} (ερώτημα 2Γ).
+    \item \texttt{build\_hw.sh} + \texttt{build\_hw.tcl}: σύνθεση και πακετάρισμα στο HLS και στη συνέχεια το Vivado σε λειτουργία δέσμης (Zynq UltraScale+ MPSoC με τις προεπιλογές της AUP-ZU3, AXI HPM0 FPD για τον έλεγχο και AXI HP0 FPD για τα δεδομένα με εύρος 128~bit, ρολόι PL0 στα 100~MHz, bitstream, \texttt{.xsa}). Το ίδιο σενάριο αντιγράφει και τα \texttt{.bit}/\texttt{.hwh} με κοινό όνομα για το PYNQ.
+    \item \texttt{build\_sw.py} (Python API του Vitis): πλατφόρμα standalone για τον \texttt{psu\_cortexa53\_0} και μία εφαρμογή ανά επίπεδο βελτιστοποίησης (-O2, -O3), με το \texttt{main.cpp} της εκφώνησης αναλλοίωτο και το \texttt{xforward\_propagation\_hw.h} από τον οδηγό του πακεταρισμένου IP.
+    \item \texttt{run\_on\_board.ps1} + \texttt{run\_board.tcl}: στο εργαστήριο, προγραμματισμός μέσω JTAG, φόρτωση του ELF στον A53 και καταγραφή της εξόδου UART (115200~baud) στο \texttt{results/board/}.
+    \item \texttt{make\_lab\_bundle.sh}: συγκεντρώνει τα \texttt{.bit}/\texttt{.hwh}, τα notebooks, το \texttt{data.txt} και το \texttt{weights\_sw.npz} για το PYNQ.
+\end{itemize}
+
+Όλες οι σχεδιάσεις έχουν ρολόι 10~ns (100~MHz) και τις τέσσερις γραμμές που ζητά η εκφώνηση στο \texttt{hls\_config.cfg} (\texttt{pipeline\_loops=0}, \texttt{throughput\_driven=off}, \texttt{m\_axi\_max\_widen\_bitwidth=128}, \texttt{m\_axi\_alignment\_byte\_size=16}). Το \texttt{GAN\_BITS} δεν το αλλάζουμε μέσα στο \texttt{network.h}, αλλά το περνάμε ως σημαία μεταγλώττισης (\texttt{-DGAN\_BITS=4}) στη σύνθεση και στο testbench: έτσι οι σχεδιάσεις των 4, 8 και 10 bit χτίζονται από τον ίδιο ακριβώς πηγαίο κώδικα. Πρακτικά εμπόδια συναντήσαμε δύο:
+
+\begin{enumerate}
+    \item \textbf{Όριο 260 χαρακτήρων στις διαδρομές των Windows.} Όπως και στην 5η άσκηση, η παραγωγή των πυρήνων IP του Vivado αποτυγχάνει όταν το έργο βρίσκεται βαθιά μέσα στο αποθετήριο. Τα έργα του Vivado και οι χώροι εργασίας του Vitis μπήκαν σε σύντομη διαδρομή (\texttt{C:\textbackslash l6}).
+    \item \textbf{Αποτυχία της προσομοίωσης C του Vitis.} Το \texttt{vitis-run --csim} σταματούσε με σφάλμα του makefile, επειδή στον υπολογιστή υπήρχε ένα αρχείο \texttt{C:\textbackslash dev\textbackslash null} και το makefile του HLS κάνει include το \texttt{/dev/null}. Γράψαμε το \texttt{csim.sh}, που μεταγλωττίζει τον κώδικα και το testbench με τον ίδιο τον g++ του Vitis και τρέχει και τις 1000 εικόνες, οπότε η προσομοίωση δεν εξαρτάται από το makefile.
+\end{enumerate}
+
+\textbf{Το δίκτυο.} Η είσοδος είναι το πάνω μισό μιας εικόνας $28\times28$ (392 εικονοστοιχεία στο $[-1,1]$) και η έξοδος το κάτω μισό (392 εικονοστοιχεία). Τα βάρη και τα γινόμενα του πρώτου επιπέδου είναι τύπου \texttt{quantized\_type = ap\_fixed<BITS+2,2>}, ενώ τα αθροίσματα και οι ενεργοποιήσεις \texttt{l\_quantized\_type = ap\_fixed<BITS+9,9>}. Η tanh υλοποιείται με πίνακα αναζήτησης (LUT) $2^{\text{BITS}+2}$ θέσεων στο διάστημα $[-2,2)$. Ο επιταχυντής διαβάζει το \texttt{x} και γράφει το \texttt{y} στη DDR μέσω ενός AXI master (\texttt{gmem}), ενώ η εκκίνηση και οι δύο διευθύνσεις δίνονται μέσω AXI-Lite. Ο χρονομετρητής του \texttt{main.cpp} μετρά με 33.33~MHz, οπότε ένα tick αντιστοιχεί σε 3 κύκλους του PL στα 100~MHz.
+
+% =============================================================================
+\section{Άσκηση 1Α: Εκτίμηση Επίδοσης χωρίς Βελτιστοποιήσεις}
+% =============================================================================
+
+Συνθέσαμε τον κώδικα της εκφώνησης (\texttt{ex1\_baseline/src/network.cpp}), στον οποίο απλώς δώσαμε ετικέτες και στους εσωτερικούς βρόχους ώστε να εμφανίζονται χωριστά στην αναφορά. Η συνάρτηση αντιγράφει πρώτα την είσοδο σε τοπικό πίνακα (\texttt{read\_input}), υπολογίζει τα τρία επίπεδα το ένα μετά το άλλο και γράφει την έξοδο στη DDR. Η αναφορά σύνθεσης (\texttt{results/hw/ex1\_baseline\_csynth.rpt}) δίνει:
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        \textbf{Βρόχος} & \textbf{Επαναλήψεις} & \textbf{Κύκλοι / επαν.} & \textbf{Συνολικοί κύκλοι} & \textbf{Ποσοστό} \\
+        \midrule
+        \texttt{read\_input}          & 392 & 6   & 2.352           & 3.3\% \\
+        \texttt{layer\_1}             & 392 & 63  & 24.696          & 34.8\% \\
+        \quad \texttt{layer\_1\_inner} & 30  & 2   & 60              & \\
+        \texttt{layer\_1\_act}        & 30  & 2   & 60              & 0.1\% \\
+        \texttt{layer\_2}             & 50  & 62  & 3.100           & 4.4\% \\
+        \quad \texttt{layer\_2\_inner} & 30  & 2   & 60              & \\
+        \texttt{layer\_3}             & 392 & 104 & \textbf{40.768} & \textbf{57.4\%} \\
+        \quad \texttt{layer\_3\_inner} & 50  & 2   & 100             & \\
+        \texttt{write\_output}        & 392 & 3   & 1.176           & 1.7\% \\
+        \midrule
+        \textbf{Σύνολο \texttt{forward\_propagation}} & & & \textbf{70.995} (710\us) & \\
+        \bottomrule
+    \end{tabular}
+    \caption{Καθυστέρηση ανά βρόχο της αρχικής υλοποίησης (ρολόι 10~ns, εκτιμώμενη περίοδος 7.30~ns). Κανένας βρόχος δεν είναι σε διοχέτευση.}
+    \label{tab:ex1a_loops}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        & \textbf{BRAM\_18K} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+        \midrule
+        Αρχική υλοποίηση (εκτίμηση HLS) & 30 (6\%) & 2 ($\sim$0\%) & 2.155 (1\%) & 3.409 (4\%) \\
+        Αρχική υλοποίηση (Vivado, όλο το σύστημα) & 5 (2.5 tiles) & 3 & 4.607 & 8.323 \\
+        Διαθέσιμοι πόροι (\texttt{xczu3eg}) & 432 & 360 & 141.120 & 70.560 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Χρήση πόρων της αρχικής υλοποίησης. Η γραμμή του Vivado περιλαμβάνει και τη διασύνδεση AXI και τη λογική reset του διαγράμματος μπλοκ.}
+    \label{tab:ex1a_res}
+\end{table}
+
+Η καθυστέρηση είναι \textbf{70.995 κύκλοι, δηλαδή 710\us} ανά εικόνα. Ο λόγος φαίνεται αμέσως από τον Πίνακα~\ref{tab:ex1a_loops}: κάθε πολλαπλασιασμός-πρόσθεση παίρνει 2 κύκλους και εκτελείται αυστηρά ο ένας μετά τον άλλο ($32.860 \times 2 \approx 65.700$ κύκλοι, συν τα ενδιάμεσα). Το μεγαλύτερο επίπεδο είναι το τρίτο (\texttt{layer\_3}, $392 \times 50 = 19.600$ πράξεις, 57\% του χρόνου), και ακολουθεί το πρώτο ($392 \times 30 = 11.760$ πράξεις). Αφού γίνεται μία πράξη τη φορά, η σχεδίαση χρειάζεται μόνο 2 DSP. Αξίζει να σημειωθεί ότι το HLS εκτιμά 30 BRAM\_18K, ενώ το Vivado χρησιμοποίησε μόλις 5: τα βάρη είναι σταθερές (ROM) μικρού εύρους, και το Vivado υλοποίησε τις περισσότερες ως λογική LUT αντί για μπλοκ BRAM.
+
+% =============================================================================
+\section{Άσκηση 1Β: Εκτέλεση της Αρχικής Υλοποίησης στην Πλακέτα}
+% =============================================================================
+
+Το bitstream πέρασε τους χρονικούς περιορισμούς στα 100~MHz με μεγάλο περιθώριο (WNS $= +4.67$~ns). Με την εφαρμογή μεταγλωττισμένη με \texttt{-O2} (\texttt{results/board/ex1\_baseline\_O2.txt}) πήραμε, για 1000 εικόνες:
+
+\begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
+Hardware time / image :    23732.0 ticks  (  711.96 us)
+Software time / image :     8062.0 ticks  (  241.86 us)
+Speed-Up              :      0.340
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+\end{Verbatim}
+
+\begin{itemize}
+    \item \textbf{Αριθμός κύκλων:} 23.732 ticks του χρονομετρητή (33.33~MHz) αντιστοιχούν σε 711.96\us, δηλαδή σε \textbf{71.196 κύκλους} του FPGA στα 100~MHz.
+    \item \textbf{Συμφωνία με την εκτίμηση:} Η μέτρηση είναι μόλις 201 κύκλους (2\us) πάνω από την εκτίμηση των 70.995 κύκλων, δηλαδή η απόκλιση είναι 0.3\%. Η διαφορά είναι το σταθερό κόστος του ARM ανά κλήση (εκκαθάριση κρυφής μνήμης για τα 1.5~KB εισόδου, εγγραφές AXI-Lite, αναμονή του \texttt{ap\_done}, ακύρωση κρυφής μνήμης για την έξοδο), το οποίο βρήκαμε σταθερά γύρω στα 2\us σε όλες τις υλοποιήσεις (Ενότητα~\ref{sec:overhead}).
+    \item \textbf{Επιτάχυνση:} \textbf{0.34$\times$}, δηλαδή το υλικό είναι σχεδόν τρεις φορές πιο αργό από το λογισμικό. Ο A53 τρέχει στα 1.2~GHz και κάνει μία πράξη περίπου κάθε 9 κύκλους του ($241.86\,\mu\text{s} \times 1.2\,\text{GHz} / 32.860 \approx 8.8$), ενώ το κύκλωμα κάνει μία πράξη κάθε 2 κύκλους των 100~MHz, δηλαδή κάθε 20~ns έναντι 7.4~ns του ARM. Χωρίς παραλληλισμό, το FPGA δεν έχει κανένα πλεονέκτημα.
+    \item \textbf{Ποιότητα:} Η σύγκριση με το μοντέλο κινητής υποδιαστολής του ARM δίνει μέγιστο σφάλμα 57 επίπεδα του γκρι και PSNR 38.17~dB, ακριβώς τις ίδιες τιμές με την προσομοίωση C (\texttt{results/ex2\_bits.csv}). Το υλικό λοιπόν υπολογίζει ακριβώς ό,τι και ο κώδικας C· η απόκλιση από το λογισμικό οφείλεται μόνο στην αριθμητική των 8 bit (ερώτημα 2).
+\end{itemize}
+
+% =============================================================================
+\section{Άσκηση 1Γ: Εξερεύνηση Χώρου Σχεδίασης}
+% =============================================================================
+
+Για την εξερεύνηση αφαιρέσαμε όλες τις οδηγίες από τον κώδικα (\texttt{dse/network\_dse.cpp}, ίδια αριθμητική με την αρχική) και δοκιμάσαμε επτά συνδυασμούς οδηγιών μέσω αρχείων \texttt{dse/*.dir}, ώστε κάθε σημείο να διαφέρει μόνο στις οδηγίες. Στη συνέχεια αλλάξαμε και τη δομή του κώδικα σε δύο ακόμη βήματα (v2, v3), κρατώντας την ίδια αριθμητική πράξη προς πράξη ώστε η έξοδος να μένει ίδια bit προς bit.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{lXrrrrrr}
+        \toprule
+        \textbf{Σχεδ.} & \textbf{Οδηγίες / αλλαγές} & \textbf{Κύκλοι} & \textbf{\boldmath$\mu$s} & \textbf{BRAM} & \textbf{DSP} & \textbf{FF} & \textbf{LUT} \\
+        \midrule
+        d00 & καμία & 72.172 & 721.7 & 31 & 2 & 2.194 & 3.475 \\
+        d01 & PIPELINE II=1 σε όλους τους εσωτερικούς βρόχους & 33.724 & 337.2 & 31 & 4 & 2.605 & 4.296 \\
+        d02 & PIPELINE II=1 στον εξωτερικό βρόχο κάθε επιπέδου (εσωτερικός ξεδιπλωμένος) + διαμερισμός βαρών & 1.659 & 16.6 & 91 & 80 & 5.990 & 9.914 \\
+        d03 & d02 + 4 τιμές/κύκλο σε \texttt{read\_input} και \texttt{write\_output} (128~bit) & 1.071 & 10.7 & 93 & 80 & 6.146 & 12.269 \\
+        d04 & d03 + UNROLL 2 σε \texttt{layer\_1} και \texttt{layer\_3} (= v1) & 679 & 6.8 & 93 & 130 & 6.247 & 16.931 \\
+        d05 & d03 + UNROLL 4 σε \texttt{layer\_1}, 2 σε \texttt{layer\_3} & 581 & 5.8 & 123 & 130 & 6.246 & 22.512 \\
+        d06 & d03 + UNROLL 4 σε \texttt{layer\_1} και \texttt{layer\_3} & 483 & 4.8 & 174 & 230 & 6.287 & 25.875 \\
+        \midrule
+        v2 & ενοποίηση ανάγνωσης με \texttt{layer\_1} (4 εικονοστοιχεία/κύκλο από τη DDR), \texttt{layer\_3} $\times$2 & 376 & 3.8 & 119 & 130 & 6.148 & 22.070 \\
+        v3 & v2 + \texttt{layer\_3} $\times$4 με εγγραφή στη DDR στην ίδια διοχέτευση (\textbf{τελική}) & \textbf{278} & \textbf{2.8} & 170 & 230 & 6.322 & 25.356 \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Σημεία εξερεύνησης του χώρου σχεδίασης (εκτιμήσεις HLS στα 10~ns, \texttt{results/ex1\_designs.csv}, \texttt{results/dse/}, \texttt{results/versions/}). Όλα τα σημεία πέρασαν τον χρονισμό.}
+    \label{tab:dse}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \paretoplot{LUT}{(721.7,3475)[d00] (337.2,4296)[d01] (16.6,9914)[d02] (10.7,12269)[d03] (6.8,16931)[d04] (5.8,22512)[d05] (4.8,25875)[d06] (3.76,22070)[v2] (2.78,25356)[v3]}{(2.78,25356) (3.76,22070) (6.8,16931) (10.7,12269) (16.6,9914) (337.2,4296) (721.7,3475)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \paretoplot{FF}{(721.7,2194)[d00] (337.2,2605)[d01] (16.6,5990)[d02] (10.7,6146)[d03] (6.8,6247)[d04] (5.8,6246)[d05] (4.8,6287)[d06] (3.76,6148)[v2] (2.78,6322)[v3]}{(2.78,6322) (3.76,6148) (10.7,6146) (16.6,5990) (337.2,2605) (721.7,2194)}
+    \end{minipage}
+
+    \vspace{0.3cm}
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \paretoplot{DSP}{(721.7,2)[d00] (337.2,4)[d01] (16.6,80)[d02] (10.7,80)[d03] (6.8,130)[d04] (5.8,130)[d05] (4.8,230)[d06] (3.76,130)[v2] (2.78,230)[v3]}{(2.78,230) (3.76,130) (10.7,80) (337.2,4) (721.7,2)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \paretoplot{BRAM\_18K}{(721.7,31)[d00] (337.2,31)[d01] (16.6,91)[d02] (10.7,93)[d03] (6.8,93)[d04] (5.8,123)[d05] (4.8,174)[d06] (3.76,119)[v2] (2.78,170)[v3]}{(2.78,170) (3.76,119) (6.8,93) (16.6,91) (337.2,31)}
+    \end{minipage}
+    \caption{Ανάλυση Pareto πόρων--καθυστέρησης (λογαριθμική κλίμακα στον άξονα καθυστέρησης). Με κόκκινο τα βέλτιστα κατά Pareto σημεία.}
+    \label{fig:pareto}
+\end{figure}
+
+\textbf{Παρατηρήσεις:}
+\begin{itemize}
+    \item \textbf{Διοχέτευση στους εσωτερικούς βρόχους (d01):} μόνο 2.1$\times$. Κάθε εσωτερικός βρόχος έχει λίγες επαναλήψεις (30 ή 50), οπότε η εκκίνηση και το άδειασμα της διοχέτευσης επαναλαμβάνονται 392 φορές. Επιπλέον, η συσσώρευση \texttt{layer\_1\_out[j] += ...} γίνεται σε πίνακα, άρα κάθε κύκλος διαβάζει και γράφει την ίδια μνήμη.
+    \item \textbf{Διοχέτευση στους εξωτερικούς βρόχους (d02):} το μεγάλο άλμα (20$\times$ σε σχέση με το d01). Ο εσωτερικός βρόχος ξεδιπλώνεται πλήρως, οπότε σε κάθε κύκλο υπολογίζεται ένας ολόκληρος νευρώνας ή ένα ολόκληρο εικονοστοιχείο εξόδου (30 ή 50 γινόμενα και ένα δέντρο αθροιστών). Αυτό απαιτεί διαμερισμό των βαρών (\texttt{W1} στη διάσταση 2, \texttt{W2} και \texttt{W3} στη διάσταση 1) και των ενδιάμεσων πινάκων σε καταχωρητές, ώστε όλα τα βάρη ενός κύκλου να διαβάζονται ταυτόχρονα. Επειδή η αριθμητική είναι σταθερής υποδιαστολής, οι προσθέσεις είναι προσεταιριστικές και το HLS μπορεί να φτιάξει δέντρο, οπότε δεν εμφανίζεται το πρόβλημα εξάρτησης που είχαμε με τους αριθμούς κινητής υποδιαστολής στην 5η άσκηση.
+    \item \textbf{Ο δίαυλος AXI γίνεται το όριο (d03):} μετά το d02, η ανάγνωση και η εγγραφή παίρνουν 395 και 393 κύκλους (ένας αριθμός ανά κύκλο). Με UNROLL 4 και εύρος 128~bit κάθε μεταφορά διακινεί 4 αριθμούς, και η κάθε μία πέφτει στους $\sim$100 κύκλους, χωρίς επιπλέον DSP.
+    \item \textbf{Ξεδίπλωμα των επιπέδων 1 και 3 (d04--d06):} κάθε διπλασιασμός του \texttt{layer\_3} κοστίζει 100 DSP ($2 \times 50$ πολλαπλασιαστές) και του \texttt{layer\_1} 60, αλλά οι βρόχοι ανάγνωσης και εγγραφής μένουν στους $\sim$100 κύκλους ο καθένας. Στο d06 οι πέντε φάσεις παίρνουν $101+98+50+101+99$ κύκλους, άρα πάνω από το 40\% του χρόνου δαπανάται πια μόνο σε μεταφορές.
+    \item \textbf{Αλλαγή δομής (v2, v3):} για να κρύψουμε και τις μεταφορές, αφαιρέσαμε τους ενδιάμεσους πίνακες \texttt{xbuf}/\texttt{ybuf}: το \texttt{layer\_1} διαβάζει 4 εικονοστοιχεία ανά κύκλο κατευθείαν από τη DDR και κάνει αμέσως τις $4 \times 30$ πράξεις τους, και το \texttt{layer\_3} υπολογίζει 4 εικονοστοιχεία ανά κύκλο και τα γράφει στη DDR μέσα στην ίδια διοχέτευση. Η v2 (376 κύκλοι) είναι ταχύτερη και φθηνότερη από το d05 σε όλους τους πόρους, και ταχύτερη από το d04 με τα ίδια DSP. Η v3 (278 κύκλοι) είναι ταχύτερη από το d06 με λιγότερα ή ίσα BRAM, DSP και LUT (μόνο τα FF είναι ελάχιστα περισσότερα, 6.322 έναντι 6.287). Οι v2 και v3 είναι και τα δύο ταχύτερα σημεία του μετώπου Pareto σε όλα τα διαγράμματα.
+    \item \textbf{Γιατί σταματήσαμε εδώ:} στη v3 και τα δύο άκρα (\texttt{layer\_1}, \texttt{layer\_3}) περιορίζονται από τη θύρα AXI: 392 αριθμοί των 32~bit είναι 98 μεταφορές των 128~bit, άρα τουλάχιστον 98 κύκλοι προς κάθε κατεύθυνση. Περισσότερο ξεδίπλωμα θα χρειαζόταν περισσότερα DSP (ήδη 230 από 360 κατά το HLS) χωρίς να μειώσει τον χρόνο.
+\end{itemize}
+
+Η τελική σχεδίαση (\texttt{ex1\_optimized/src/network.cpp}) έχει τις εξής οδηγίες (οι οδηγίες \texttt{INTERFACE} έμειναν όπως στην εκφώνηση, αφού σε αυτές βασίζονται το \texttt{main.cpp} και το notebook):
+
+\begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
+#pragma HLS ARRAY_PARTITION variable=layer_1_out type=complete dim=1
+#pragma HLS ARRAY_PARTITION variable=layer_2_out type=complete dim=1
+#pragma HLS ARRAY_PARTITION variable=W1 type=complete dim=2       // 30 neurons
+#pragma HLS ARRAY_PARTITION variable=W1 type=cyclic factor=2 dim=1 // x2 -> 60 banks
+#pragma HLS ARRAY_PARTITION variable=W2 type=complete dim=1
+#pragma HLS ARRAY_PARTITION variable=W3 type=complete dim=1       // 50 inputs
+#pragma HLS ARRAY_PARTITION variable=W3 type=cyclic factor=2 dim=2 // x2 -> 100 banks
+layer_1: ... #pragma HLS PIPELINE II=1  #pragma HLS UNROLL factor=4  (reads x[] directly)
+layer_1_act: #pragma HLS UNROLL
+layer_2: ... #pragma HLS PIPELINE II=1
+layer_3: ... #pragma HLS PIPELINE II=1  #pragma HLS UNROLL factor=4  (writes y[] directly)
+\end{Verbatim}
+
+Ο κυκλικός διαμερισμός με παράγοντα 2 (και όχι 4) αρκεί, επειδή κάθε τράπεζα ROM έχει δύο θύρες ανάγνωσης: 60 τράπεζες $\times$ 2 θύρες δίνουν τα 120 βάρη του \texttt{W1} που χρειάζεται κάθε κύκλος.
+
+Το bitstream πέρασε τον χρονισμό με WNS $= +2.08$~ns. Στην πλακέτα (\texttt{results/board/ex1\_optimized\_O2.txt}):
+
+\begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
+Hardware time / image :      164.8 ticks  (    4.94 us)
+Software time / image :     8062.9 ticks  (  241.89 us)
+Speed-Up              :     48.930
+
+Quality over all 1000 images (generated half):
+  Max pixel error : 57
+  PSNR            : 38.17 dB
+\end{Verbatim}
+
+\textbf{Σύγκριση με την αρχική υλοποίηση:} Ο χρόνος ανά εικόνα έπεσε από 711.96\us σε 4.94\us (\textbf{144$\times$} στην πλακέτα, 255$\times$ κατά την εκτίμηση του HLS μόνο για τον επιταχυντή), και από 0.34$\times$ πιο αργό το υλικό έγινε \textbf{48.9$\times$ ταχύτερο} από τον ARM. Τα 4.94\us αντιστοιχούν σε 494 κύκλους στα 100~MHz: 278 είναι ο ίδιος ο επιταχυντής και οι υπόλοιποι $\sim$216 είναι το σταθερό κόστος του ARM ανά κλήση, που πλέον είναι το 44\% του χρόνου. Η έξοδος είναι ίδια bit προς bit με την αρχική (ίδιο μέγιστο σφάλμα και PSNR). Το κόστος σε πόρους, σύμφωνα με το Vivado, είναι 350 DSP (97\%), 14.207 LUT (20\%), 6.425 FF και 33.5 BRAM tiles, έναντι 3 DSP και 8.323 LUT της αρχικής.
+
+% =============================================================================
+\section{Άσκηση 1Δ: Αναφορά Σύνθεσης και Bind Op}
+% =============================================================================
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{lrrrrrrr}
+        \toprule
+        \textbf{Βρόχος} & \textbf{Επαν.} & \textbf{Κύκλοι/επαν.} & \textbf{II} & \textbf{Καθυστ.} & \textbf{Συνάρτηση} & \textbf{DSP} & \textbf{BRAM} \\
+        \midrule
+        \texttt{layer\_1} ($\times$4) & 98 & 5 & 1 & 101 & 103 & 0 & 60 \\
+        \texttt{layer\_2}             & 50 & 2 & 1 & 50  & 52  & 30 & 0 \\
+        \texttt{layer\_3} ($\times$4) & 98 & 5 & 1 & 101 & 103 & 200 & 102 \\
+        \midrule
+        \textbf{\texttt{forward\_propagation}} & & & & & \textbf{278} (2.78\us) & 230 & 170 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Καθυστέρηση ανά βρόχο της βελτιστοποιημένης σχεδίασης (\texttt{results/hw/ex1\_optimized\_csynth.rpt}). <<Συνάρτηση>> είναι η καθυστέρηση της υποσυνάρτησης που φτιάχνει το HLS για κάθε βρόχο σε διοχέτευση. Οι υπόλοιποι $\sim$20 κύκλοι είναι η εκκίνηση των μεταφορών AXI και η αναμονή της τελευταίας εγγραφής.}
+    \label{tab:ex1d_loops}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Ποιο επίπεδο έχει τη μεγαλύτερη καθυστέρηση:} τα \texttt{layer\_1} και \texttt{layer\_3} ισοβαθμούν στους 101 κύκλους, επειδή και τα δύο περιορίζονται από τις 98 μεταφορές του διαύλου AXI και όχι από τις πράξεις τους. Σε όγκο υπολογισμών όμως βαρύτερο είναι το \texttt{layer\_3} (19.600 πράξεις, 200 DSP), όπως και στην αρχική υλοποίηση, όπου έπαιρνε το 57\% του χρόνου. Το \texttt{layer\_2} είναι μικρό (1.500 πράξεις) και παίρνει μόνο 50 κύκλους.
+    \item \textbf{Είναι πλήρως σε διοχέτευση;} Όλοι οι βρόχοι είναι σε διοχέτευση με II=1 (στήλη <<Pipelined = yes>> της αναφοράς), όλοι οι εσωτερικοί βρόχοι έχουν ξεδιπλωθεί πλήρως και ο \texttt{layer\_1\_act} έγινε συνδυαστική λογική. Η συνάρτηση συνολικά όμως δεν είναι σε διοχέτευση (<<no>> στη γραμμή \texttt{forward\_propagation}): τα τρία επίπεδα εκτελούνται το ένα μετά το άλλο, και η επόμενη εικόνα μπαίνει μόνο όταν τελειώσει η προηγούμενη. Αυτό είναι αναπόφευκτο με τη διεπαφή της εκφώνησης (μία εικόνα ανά κλήση) και, επιπλέον, το \texttt{layer\_2} χρειάζεται όλες τις εξόδους του \texttt{layer\_1} πριν ξεκινήσει.
+\end{itemize}
+
+Στην καρτέλα \textbf{Bind Op Report} (\texttt{results/hw/ex1\_optimized\_bind\_op.txt}) βρίσκουμε τα εξής είδη εκφράσεων:
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{lXrr}
+        \toprule
+        \textbf{Έκφραση} & \textbf{Πού και γιατί} & \textbf{Πλήθος} & \textbf{DSP} \\
+        \midrule
+        \texttt{mul} & \texttt{layer\_3}: $4 \times 50$ γινόμενα \texttt{layer\_2\_out}$\times$\texttt{W3} (17$\times$10~bit) & 200 & \textbf{200} \\
+        \texttt{mul} & \texttt{layer\_2}: 30 γινόμενα \texttt{layer\_1\_out}$\times$\texttt{W2} (17$\times$10~bit) & 30 & 30 \\
+        \texttt{mul} & \texttt{layer\_1}: $4 \times 30$ γινόμενα \texttt{x}$\times$\texttt{W1} (10$\times$10~bit), σε LUT & 120 & 0 \\
+        \texttt{add}, \texttt{sub} & δέντρα αθροιστών και συσσωρευτές (\texttt{layer\_1}: 193, \texttt{layer\_3}: 109, \texttt{layer\_2}: 26) & 348 & 0 \\
+        \texttt{select}, \texttt{sparsemux} & ReLU, κορεσμός της tanh, επιλογή \texttt{i == 0} στη συσσώρευση & 105 & 0 \\
+        \texttt{seteq}, \texttt{setlt}, \texttt{setgt} & συγκρίσεις (ReLU, όρια $\pm2$ της tanh) & 40 & 0 \\
+        \texttt{and}, \texttt{or}, \texttt{xor}, \texttt{shl}, \texttt{ashr}, \texttt{ctlz}, \texttt{bitselect}, \texttt{fpext} & μετατροπή float$\to$σταθερής υποδιαστολής στην είσοδο και αντίστροφα στην έξοδο (κανονικοποίηση με μέτρηση μηδενικών \texttt{ctlz} και ολισθήσεις) & 56 & 0 \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Εκφράσεις του Bind Op Report της βελτιστοποιημένης σχεδίασης.}
+    \label{tab:bindop}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Η έκφραση με τα περισσότερα DSP είναι ο πολλαπλασιασμός (\texttt{mul}) του \texttt{layer\_3}}, με 200 DSP (ένα ανά γινόμενο), δηλαδή το 87\% των 230 DSP που εκτιμά το HLS. Ένα DSP48E2 έχει πολλαπλασιαστή $27 \times 18$, οπότε κάθε γινόμενο $17 \times 10$~bit χωρά σε ακριβώς ένα DSP. Τις προσθέσεις το HLS τις υλοποιεί όλες στη λογική (\texttt{fabric}).
+    \item \textbf{Οι πολλαπλασιασμοί του \texttt{layer\_1}} είναι μόνο $10 \times 10$~bit, γι' αυτό το HLS τους βάζει σε LUT (\texttt{impl = auto}, 0 DSP). Το Vivado όμως, κατά τη λογική σύνθεση, τους μετέφερε σε DSP: η τελική σχεδίαση χρησιμοποιεί \textbf{350 DSP} αντί για 230 ($350 - 230 = 120$, όσοι ακριβώς οι πολλαπλασιασμοί του \texttt{layer\_1}), και αντίστοιχα 14.207 LUT αντί για τα 25.356 της εκτίμησης. Η αναφορά του HLS είναι λοιπόν εκτίμηση, και οι τελικοί πόροι κρίνονται μόνο από το Vivado.
+\end{itemize}
+
+% =============================================================================
+\section{Άσκηση 1Ε: Μεταγλώττιση του Host με -O3}
+\label{sec:o3}
+% =============================================================================
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        \textbf{Υλοποίηση} & \textbf{Host} & \textbf{HW / εικόνα} & \textbf{SW / εικόνα} & \textbf{Επιτάχυνση} \\
+        \midrule
+        Αρχική       & -O2 & 711.96\us & 241.86\us & 0.340$\times$ \\
+        Αρχική       & -O3 & 711.83\us & 209.35\us & 0.294$\times$ \\
+        Βελτιστοποιημένη & -O2 & 4.94\us & 241.89\us & \textbf{48.93$\times$} \\
+        Βελτιστοποιημένη & -O3 & 4.93\us & 209.35\us & \textbf{42.45$\times$} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Επίδραση του επιπέδου βελτιστοποίησης του μεταγλωττιστή του ARM (\texttt{results/board/}).}
+    \label{tab:o3}
+\end{table}
+
+Με \texttt{-O3} ο κώδικας του ARM γίνεται 13.4\% ταχύτερος (241.9 $\to$ 209.4\us), πιθανότατα χάρη στο επιθετικότερο ξεδίπλωμα βρόχων και στη διανυσματοποίηση (NEON) που ενεργοποιεί το -O3, ενώ ο χρόνος του υλικού δεν αλλάζει (το σταθερό κόστος των $\sim$2\us είναι κυρίως αναμονή και πρόσβαση σε καταχωρητές, όχι υπολογισμός). Η επιτάχυνση πέφτει από 48.9$\times$ σε 42.4$\times$, \textbf{άρα η σχεδίασή μας κερδίζει με μεγάλη διαφορά}. Για ακόμη μεγαλύτερη ταχύτητα θα μπορούσαμε:
+
+\begin{itemize}
+    \item \textbf{Να επεξεργαζόμαστε πολλές εικόνες ανά κλήση.} Από τα 4.94\us, τα 2.16\us είναι σταθερό κόστος του ARM ανά κλήση. Με μια διεπαφή που δέχεται π.χ. 1000 εικόνες, αυτό το κόστος πληρώνεται μία φορά και ο χρόνος πέφτει προς τα 2.8\us ανά εικόνα (περίπου 75$\times$ έναντι του -O3).
+    \item \textbf{Να επικαλύψουμε τις εικόνες μεταξύ τους} με \texttt{DATAFLOW} και FIFO ανάμεσα στα επίπεδα: ενώ το \texttt{layer\_3} γράφει την εικόνα $n$, το \texttt{layer\_1} διαβάζει ήδη την $n+1$. Με χωριστές θύρες AXI για είσοδο και έξοδο (π.χ. HP0 και HP1) ο ρυθμός θα έφτανε περίπου μία εικόνα ανά $\sim$100 κύκλους, όσο χρειάζονται οι 98 μεταφορές.
+    \item \textbf{Να στέλνουμε λιγότερα bit.} Η είσοδος και η έξοδος είναι \texttt{float} των 32~bit, ενώ το κύκλωμα χρησιμοποιεί μόνο 10. Με 16~bit ανά εικονοστοιχείο κάθε μεταφορά των 128~bit θα μετέφερε 8 τιμές αντί για 4 και οι δύο άκρες θα έπεφταν στους $\sim$50 κύκλους (απαιτεί όμως αλλαγή του host κώδικα).
+    \item \textbf{Να αυξήσουμε το ρολόι.} Με WNS $= +2.08$~ns, η κρίσιμη διαδρομή είναι $\sim$7.9~ns, οπότε η ίδια σχεδίαση θα δούλευε στα $\sim$125~MHz χωρίς αλλαγές (όπως κάναμε με τα 250~MHz στην 5η άσκηση).
+\end{itemize}
+
+% =============================================================================
+\section{Άσκηση 2Α: Εικόνες από Υλικό και Λογισμικό στο PYNQ}
+% =============================================================================
+
+Εκκινήσαμε την πλακέτα από την κάρτα SD (PYNQ v3.1), συνδεθήκαμε στο Jupyter Lab (\texttt{http://192.168.3.1:9090}) και ανεβάσαμε σε έναν φάκελο τα \texttt{.bit}/\texttt{.hwh} με το ίδιο όνομα για κάθε σχεδίαση (\texttt{gan\_b4}, \texttt{gan\_b8}, \texttt{gan\_b10}), τα δύο notebooks, το \texttt{data.txt} και το \texttt{weights\_sw.npz}. Εκτός από το \texttt{plot\_output.ipynb} της εκφώνησης, γράψαμε το \texttt{lab6\_part2.ipynb}, το οποίο φορτώνει διαδοχικά τα τρία bitstream με \texttt{Overlay}, περνά τις 1000 εικόνες από τον επιταχυντή, υπολογίζει τις μετρικές του notebook της εκφώνησης έναντι του μοντέλου κινητής υποδιαστολής σε numpy, σχεδιάζει τις εικόνες 10, 11, 12 και αποθηκεύει τα πάντα (\texttt{results/pynq/}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{compare_idx10-12.png}
+    \caption{Συνδυασμένες εικόνες για idx 10, 11, 12 (πάνω από την κόκκινη γραμμή η είσοδος, κάτω η έξοδος του generator). Από αριστερά: λογισμικό (float), υλικό με 4, 8 και 10 κλασματικά bit.}
+    \label{fig:compare}
+\end{figure}
+
+Με τα 8 bit της εκφώνησης (τρίτη στήλη) οι εικόνες του υλικού δεν ξεχωρίζουν οπτικά από του λογισμικού: το 0, το 6 και το 9 ολοκληρώνονται με τον ίδιο τρόπο, με διαφορές το πολύ 13--17 επίπεδα του γκρι σε μεμονωμένα εικονοστοιχεία. Παρατηρούμε επίσης ότι ο ίδιος ο generator δεν <<μαντεύει>> πάντα σωστά: στο idx 11 η κάτω καμπύλη του 6 είναι πιο θολή από ένα πραγματικό ψηφίο, και αυτό ισχύει και στο λογισμικό, άρα είναι ιδιότητα του μοντέλου και όχι της υλοποίησης.
+
+Ενδεικτικά, στο PYNQ το υλικό χρειάστηκε 58.9\us ανά εικόνα και το numpy 582.7\us. Τα 58.9\us είναι δώδεκα φορές περισσότερα από τα 4.94\us της εκτέλεσης bare-metal, επειδή κάθε κλήση από Python (εγγραφές καταχωρητών μέσω \texttt{MMIO}, έλεγχος του \texttt{ap\_done}) κοστίζει δεκάδες μικροδευτερόλεπτα, πολύ περισσότερο από τον ίδιο τον υπολογισμό.
+
+% =============================================================================
+\section{Άσκηση 2Β: Ακρίβεια 4 και 10 bit}
+% =============================================================================
+
+\textbf{Πώς επηρεάζει το \texttt{GAN\_BITS} την tanh:} Ο πίνακας της tanh έχει $2^{\text{BITS}+2}$ θέσεις που καλύπτουν το $[-2, 2)$ με βήμα $2^{-\text{BITS}}$, και ο δείκτης του είναι απλώς τα χαμηλά $\text{BITS}+2$ bit της εισόδου (δύο ακέραια μαζί με το πρόσημο και BITS κλασματικά). Επιπλέον, οι τιμές του πίνακα είναι κι αυτές τύπου \texttt{quantized\_type}, άρα στρογγυλεύονται σε BITS κλασματικά bit. Έτσι:
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrrr}
+        \toprule
+        \textbf{GAN\_BITS} & \textbf{Θέσεις LUT} & \textbf{Βήμα εισόδου} & \textbf{Βήμα εξόδου} & \textbf{Βήμα σε επίπεδα γκρι} \\
+        \midrule
+        4  & 64    & 0.0625   & 0.0625   & $\approx$8 \\
+        8  & 1.024 & 0.0039   & 0.0039   & $\approx$0.5 \\
+        10 & 4.096 & 0.00098  & 0.00098  & $\approx$0.12 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ανάλυση της tanh ανά πλάτος. Ένα βήμα εξόδου $\Delta$ αντιστοιχεί σε $127.5\,\Delta$ επίπεδα του γκρι.}
+    \label{tab:tanh}
+\end{table}
+
+Η ίδια η tanh λοιπόν με 4 bit έχει σφάλμα μέχρι $\sim$8 επίπεδα, που δεν εξηγεί από μόνο του τα σφάλματα των 255 επιπέδων που βλέπουμε. Το \texttt{GAN\_BITS} όμως ορίζει την ακρίβεια \emph{όλης} της αριθμητικής: των εισόδων, των βαρών και των γινομένων του πρώτου επιπέδου. Με 4 κλασματικά bit κάθε βάρος στρογγυλεύεται στο πλησιέστερο πολλαπλάσιο του $1/16$, οπότε τα περισσότερα μικρά βάρη γίνονται 0 ή $\pm 0.0625$, και τα σφάλματα συσσωρεύονται σε 392, 30 και 50 όρους ανά επίπεδο. Στο τρίτο επίπεδο το άθροισμα μπορεί να αλλάξει πρόσημο, οπότε η tanh βγάζει $\approx +1$ (λευκό) αντί για $\approx -1$ (μαύρο): αυτό είναι το σφάλμα 255 (Σχήμα~\ref{fig:compare}, δεύτερη στήλη). Στην εικόνα βλέπουμε κομμένα ή λάθος σχηματισμένα ψηφία (το 0 του idx 10 κλείνει σαν 9 και η κοιλιά του 6 στο idx 11 παραμορφώνεται) και θόρυβο από διάσπαρτα λευκά εικονοστοιχεία στο φόντο. Με 10 bit οι εικόνες είναι ακόμη πιο κοντά στο λογισμικό από τα 8 bit, με μέγιστο σφάλμα μόλις 5 επίπεδα στις τρεις εικόνες.
+
+Ως προς τους πόρους (Vivado), η σχεδίαση των 4 bit χρησιμοποιεί μόλις 78 DSP αντί για 350, αλλά 22.599 LUT: με τόσο στενούς τελεστές το Vivado προτιμά να κάνει τους πολλαπλασιασμούς στη λογική. Η σχεδίαση των 10 bit έχει 350 DSP και 16.566 LUT, ελάχιστα περισσότερα από τα 8 bit. Ο χρόνος στην πλακέτα είναι ουσιαστικά ίδιος (5.05, 4.94 και 4.93\us για 4, 8 και 10 bit), αφού η διοχέτευση και οι μεταφορές AXI δεν εξαρτώνται από το πλάτος των αριθμών.
+
+% =============================================================================
+\section{Άσκηση 2Γ: Μέτρηση Ποιότητας και Επιλογή Ακρίβειας}
+% =============================================================================
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{lrrrrrrr}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{idx 10}} & \multicolumn{2}{c}{\textbf{idx 11}} & \multicolumn{2}{c}{\textbf{idx 12}} & \textbf{1000 εικόνες} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-8}
+        \textbf{Bits} & \textbf{max} & \textbf{PSNR} & \textbf{max} & \textbf{PSNR} & \textbf{max} & \textbf{PSNR} & \textbf{max / PSNR} \\
+        \midrule
+        4  & 255 & 14.05 & 249 & 14.63 & 255 & 13.53 & 255 / 15.77 \\
+        8  & 16  & 42.68 & 17  & 42.57 & 13  & 47.07 & 57 / 41.18 \\
+        10 & 5   & 54.09 & 5   & 52.56 & 4   & 53.77 & 10 / 53.38 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Μέγιστο σφάλμα εικονοστοιχείου (σε επίπεδα 0--255) και PSNR (dB) του υλικού έναντι του λογισμικού στο PYNQ (\texttt{results/pynq/metrics.csv}), υπολογισμένα όπως στο notebook της εκφώνησης, πάνω σε ολόκληρη την εικόνα $28 \times 28$.}
+    \label{tab:pynq_metrics}
+\end{table}
+
+Οι τιμές του PYNQ συμπίπτουν με αυτές της προσομοίωσης C και της εκτέλεσης μέσω JTAG. Η μόνη διαφορά είναι ότι το notebook μετρά πάνω σε ολόκληρη την εικόνα, ενώ το \texttt{main.cpp} και το testbench μόνο στο κάτω μισό που παράγει το δίκτυο. Το πάνω μισό είναι ίδιο και στις δύο εικόνες, οπότε το μέσο τετραγωνικό σφάλμα υποδιπλασιάζεται και το PSNR ανεβαίνει κατά $10\log_{10}2 = 3.01$~dB (π.χ. 8 bit, idx 10: 39.67~dB στην πλακέτα, 42.68~dB στο PYNQ).
+
+Για όλα τα πλάτη από 3 έως 10 bit τρέξαμε προσομοίωση C πάνω στις 1000 εικόνες και σύνθεση (\texttt{results/ex2\_bits.csv}, μετρήσεις μόνο στο κάτω μισό):
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{rrrrrrrr}
+        \toprule
+        \textbf{Bits} & \textbf{Max σφάλμα} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{Κύκλοι} & \textbf{DSP (HLS)} & \textbf{LUT (HLS)} & \textbf{BRAM (HLS)} \\
+        \midrule
+        3  & 255 & 4554.9 & 11.55 & 279 & 71  & 20.131 & 8 \\
+        4  & 255 & 3445.2 & 12.76 & 279 & 220 & 21.052 & 42 \\
+        5  & 255 & 888.3  & 18.65 & 278 & 227 & 20.802 & 128 \\
+        6  & 239 & 380.5  & 22.33 & 278 & 230 & 21.761 & 170 \\
+        7  & 137 & 63.1   & 30.13 & 278 & 230 & 23.332 & 170 \\
+        \textbf{8}  & \textbf{57}  & \textbf{9.9}    & \textbf{38.17} & 278 & 230 & 25.356 & 170 \\
+        9  & 20  & 1.41   & 46.64 & 278 & 350 & 19.083 & 172 \\
+        10 & 10  & 0.60   & 50.37 & 278 & 350 & 19.900 & 174 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ποιότητα και πόροι ανά πλάτος (κάτω μισό της εικόνας, 1000 εικόνες).}
+    \label{tab:bits}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+    \begin{axis}[
+        width=0.62\textwidth, height=5.6cm,
+        xlabel={GAN\_BITS}, ylabel={PSNR (dB)},
+        xmin=2.5, xmax=10.5, ymin=0, ymax=60, xtick={3,...,10},
+        grid=major, grid style={gray!25},
+        tick label style={font=\scriptsize}, label style={font=\small},
+        axis y line*=left,
+    ]
+    \addplot[thick, color=linkblue, mark=*] coordinates {(3,11.55) (4,12.76) (5,18.65) (6,22.33) (7,30.13) (8,38.17) (9,46.64) (10,50.37)};
+    \label{plot:psnr}
+    \end{axis}
+    \begin{axis}[
+        width=0.62\textwidth, height=5.6cm,
+        xmin=2.5, xmax=10.5, ymin=0, ymax=270, xtick=\empty,
+        ylabel={Μέγιστο σφάλμα (0--255)},
+        tick label style={font=\scriptsize}, label style={font=\small},
+        axis y line*=right, axis x line=none,
+        legend style={font=\scriptsize, at={(0.5,0.98)}, anchor=north},
+    ]
+    \addlegendimage{/pgfplots/refstyle=plot:psnr}\addlegendentry{PSNR}
+    \addplot[thick, dashed, color=paretored, mark=square*] coordinates {(3,255) (4,255) (5,255) (6,239) (7,137) (8,57) (9,20) (10,10)};
+    \addlegendentry{Μέγιστο σφάλμα}
+    \end{axis}
+    \end{tikzpicture}
+    \caption{PSNR και μέγιστο σφάλμα συναρτήσει του πλάτους (προσομοίωση C, 1000 εικόνες).}
+    \label{fig:bits}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Τι δείχνει κάθε μετρική.} Το μέγιστο σφάλμα είναι η χειρότερη περίπτωση σε ένα μόνο εικονοστοιχείο ανάμεσα σε 392.000 και κορεσμένο στο 255 μέχρι τα 5 bit: λέει ότι <<κάπου υπάρχει ένα εικονοστοιχείο τελείως λάθος>>, αλλά όχι πόσα είναι. Το PSNR βασίζεται στο μέσο τετραγωνικό σφάλμα όλων των εικονοστοιχείων, και γι' αυτό μεταβάλλεται ομαλά: από 6 έως 9 bit κάθε επιπλέον bit το αυξάνει κατά περίπου 8~dB, ενώ από 9 σε 10 bit το κέρδος πέφτει στα 3.7~dB, άρα πλησιάζουμε το σημείο όπου η επιπλέον ακρίβεια δεν αλλάζει πια σχεδόν τίποτα.
+    \item \textbf{Ποια προτιμούμε.} Ως κύρια μετρική προτιμούμε το \textbf{PSNR}, γιατί αποτυπώνει τη συνολική ποιότητα της εικόνας και ξεχωρίζει όλα τα πλάτη μεταξύ τους, ενώ το μέγιστο σφάλμα δεν ξεχωρίζει τα 3, 4 και 5 bit. Το μέγιστο σφάλμα είναι όμως χρήσιμο συμπλήρωμα: μας λέει αν υπάρχουν εντελώς λάθος εικονοστοιχεία (π.χ. 7 bit: PSNR 30~dB, που ακούγεται αποδεκτό, αλλά υπάρχει εικονοστοιχείο με λάθος 137 επίπεδα).
+    \item \textbf{Ιδανικό πλάτος: 8 bit.} Είναι το μικρότερο πλάτος όπου οι εικόνες δεν διακρίνονται οπτικά από το λογισμικό (PSNR 38~dB, πάνω από τα 30--35~dB που θεωρούνται συνήθως όριο ορατών διαφορών) και κανένα εικονοστοιχείο δεν αλλάζει από μαύρο σε λευκό. Στα 7 bit υπάρχουν ήδη εικονοστοιχεία με σφάλμα 137 επιπέδων, ενώ στα 6 bit και κάτω το μέγιστο σφάλμα πλησιάζει το 255, όπως στα 4 bit όπου τα ψηφία αλλοιώνονται. Η καθυστέρηση είναι ίδια σε όλα τα πλάτη (278--279 κύκλοι), οπότε η επιλογή αφορά μόνο ακρίβεια και πόρους: σύμφωνα με το HLS, τα 9 και 10 bit χρειάζονται 350 DSP (το 97\% της συσκευής) αντί για 230, γιατί οι πολλαπλασιασμοί του \texttt{layer\_1} ($12 \times 12$~bit) πηγαίνουν πλέον σε DSP. Αξίζει όμως να σημειώσουμε ότι στην πράξη το Vivado έβαλε 350 DSP και στη σχεδίαση των 8 bit, οπότε σε αυτήν τη συγκεκριμένη πλακέτα τα 10 bit θα έδιναν 12~dB καλύτερο PSNR με σχεδόν το ίδιο κόστος. Αν η εφαρμογή χρειαζόταν μέγιστη πιστότητα, θα επιλέγαμε τα 10 bit· για μια σχεδίαση που πρέπει να χωρά δίπλα σε άλλα κυκλώματα, τα 8 bit είναι το σημείο όπου η ποιότητα σταματά να είναι ορατή διαφορά.
+\end{itemize}
+
+% =============================================================================
+\section{Ερώτηση Κρίσεως: Python ή C++;}
+% =============================================================================
+
+Για μια μεγαλύτερη εφαρμογή, όπως ένα Large Language Model, θα χρησιμοποιούσαμε και τα δύο, αλλά για διαφορετικά κομμάτια, και το βάρος θα έπεφτε στη C++:
+
+\begin{itemize}
+    \item \textbf{Ο ίδιος ο επιταχυντής γράφεται έτσι κι αλλιώς σε C++} (HLS). Εκεί γίνεται η πραγματική δουλειά: διαμερισμός μνήμης, διοχέτευση, τύποι σταθερής υποδιαστολής, διεπαφές AXI.
+    \item \textbf{Για τον host, C++.} Σε αυτή την άσκηση το ίδιο bitstream έδωσε 4.94\us ανά εικόνα από C++ bare-metal και 58.9\us από Python στο PYNQ, δηλαδή το κόστος της Python ήταν 12 φορές μεγαλύτερο από τον υπολογισμό. Σε ένα LLM ο επιταχυντής καλείται χιλιάδες φορές ανά token (ένα επίπεδο τη φορά, με διαχείριση cache, μνήμης και DMA), οπότε ένα τέτοιο κόστος ανά κλήση θα ακύρωνε την επιτάχυνση. Η C++ δίνει επίσης έλεγχο στη διαχείριση της κρυφής μνήμης, στα νήματα και στη χρήση των NEON για ό,τι μένει στον ARM.
+    \item \textbf{Η Python είναι πολύ καλύτερη για ανάπτυξη και επαλήθευση.} Με το PYNQ φορτώσαμε τρία bitstream, συγκρίναμε με το numpy και σχεδιάσαμε τις εικόνες σε λίγες γραμμές, χωρίς πλατφόρμα, εφαρμογή Vitis και JTAG. Σε ένα LLM, η εκπαίδευση, η κβάντιση των βαρών, η παραγωγή των αρχείων βαρών και η σύγκριση με το μοντέλο αναφοράς (π.χ. PyTorch) θα γίνονταν σε Python.
+\end{itemize}
+
+Συνοψίζοντας: Python για την εξερεύνηση και την επαλήθευση, C++ για τον επιταχυντή και για τον κώδικα που τον καλεί στο τελικό σύστημα.
+
+% =============================================================================
+\section{Συνολικά Αποτελέσματα στην Πλακέτα}
+\label{sec:overhead}
+% =============================================================================
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        \textbf{Υλοποίηση} & \textbf{Εκτίμηση HLS} & \textbf{Πλακέτα} & \textbf{Διαφορά} & \textbf{SW (-O2)} & \textbf{Επιτάχυνση} & \textbf{WNS} \\
+        \midrule
+        1Α/Β αρχική (8 bit)          & 709.95\us & 711.96\us & 2.01\us & 241.86\us & 0.34$\times$ & 4.67~ns \\
+        1Γ βελτιστοποιημένη (8 bit)  & 2.78\us   & 4.94\us   & 2.16\us & 241.89\us & 48.93$\times$ & 2.08~ns \\
+        2Β 4 bit                     & 2.79\us   & 5.05\us   & 2.26\us & 241.90\us & 47.88$\times$ & 3.96~ns \\
+        2Β 10 bit                    & 2.78\us   & 4.93\us   & 2.15\us & 241.87\us & 49.04$\times$ & 2.57~ns \\
+        \bottomrule
+    \end{tabular}
+    \caption{Μέσος χρόνος ανά εικόνα (1000 εικόνες, \texttt{results/board\_summary.csv}). Όλα τα bitstream στα 100~MHz.}
+    \label{tab:summary}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{lrrrr}
+        \toprule
+        \textbf{Υλοποίηση} & \textbf{LUT} & \textbf{FF} & \textbf{DSP} & \textbf{BRAM tiles} \\
+        \midrule
+        Αρχική (8 bit)            & 8.323 (11.8\%)  & 4.607 & 3 (0.8\%)   & 2.5 \\
+        Βελτιστοποιημένη (8 bit)  & 14.207 (20.1\%) & 6.425 & 350 (97.2\%) & 33.5 \\
+        4 bit                     & 22.599 (32.0\%) & 7.613 & 78 (21.7\%)  & 48 \\
+        10 bit                    & 16.566 (23.5\%) & 7.151 & 350 (97.2\%) & 35.5 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Πόροι μετά την υλοποίηση στο Vivado (όλο το σύστημα, \texttt{results/hw/*\_utilization.rpt}).}
+    \label{tab:util}
+\end{table}
+
+Η διαφορά ανάμεσα στη μέτρηση και στην εκτίμηση του HLS είναι σταθερά \textbf{2.0--2.3\us} σε όλες τις υλοποιήσεις: είναι το κόστος του ARM ανά κλήση (εκκαθάριση και ακύρωση κρυφής μνήμης για 1.5~KB εισόδου και εξόδου, εγγραφές AXI-Lite, έλεγχος του \texttt{ap\_done}). Είναι πολύ μικρότερο από τα $\approx$11.7\us της 5ης άσκησης, όπου η είσοδος ήταν 128~KB, κάτι που δείχνει ότι το μεγαλύτερο μέρος εκείνου του κόστους ήταν η εκκαθάριση της κρυφής μνήμης. Οι εκτιμήσεις του HLS για τον ίδιο τον επιταχυντή είναι λοιπόν ακριβείς στον κύκλο. Ο χρόνος του λογισμικού έμεινε σταθερός σε όλες τις εκτελέσεις (241.86--241.90\us), και η ποιότητα της εξόδου (μέγιστο σφάλμα, PSNR) ήταν ίδια στην προσομοίωση C, στην πλακέτα μέσω JTAG και στο PYNQ για κάθε πλάτος.
+
+% =============================================================================
+\section{Παραδοτέα}
+% =============================================================================
+
+Όλα τα αρχεία βρίσκονται στον φάκελο \texttt{lab/Lab6/} του αποθετηρίου:
+\begin{itemize}
+    \item \textbf{Κώδικας:} \texttt{ex1\_baseline/src/network.cpp} (1Α/1Β), \texttt{ex1\_optimized/src/network.cpp} (1Γ--1Ε και 2), με το \texttt{hls\_config.cfg} κάθε σχεδίασης· \texttt{ex2\_bits4/} και \texttt{ex2\_bits10/} περιέχουν μόνο το \texttt{hls\_config.cfg} (ίδιος κώδικας με \texttt{-DGAN\_BITS=4} / \texttt{10}). Τα κοινά headers και το testbench της εκφώνησης βρίσκονται αναλλοίωτα στο \texttt{common/}.
+    \item Εξερεύνηση χώρου σχεδίασης: \texttt{dse/*.dir} και \texttt{dse/network\_dse.cpp}· ενδιάμεσες εκδόσεις στο \texttt{results/versions/}.
+    \item Αναφορές σύνθεσης, πόρων, χρονισμού και Bind Op: \texttt{results/hw/}, \texttt{results/dse/}, \texttt{results/ex2\_bits/}, \texttt{results/ex1\_designs.csv}, \texttt{results/ex2\_bits.csv}.
+    \item Μετρήσεις από την πλακέτα: \texttt{results/board/*.txt} (έξοδοι UART) και \texttt{results/board\_summary.csv}.
+    \item PYNQ: \texttt{notebook/lab6\_part2.ipynb}, και στο \texttt{results/pynq/} το εκτελεσμένο notebook, οι εικόνες, οι έξοδοι του υλικού (\texttt{.npy}) και το \texttt{metrics.csv}.
+    \item Σενάρια αυτοματοποίησης: \texttt{scripts/}, και οδηγίες εκτέλεσης: \texttt{LAB\_GUIDE.md}.
+\end{itemize}
+
+\end{document}
