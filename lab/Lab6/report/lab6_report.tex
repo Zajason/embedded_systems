@@ -113,7 +113,7 @@
 Όλες οι σχεδιάσεις έχουν ρολόι 10~ns (100~MHz) και τις τέσσερις γραμμές που ζητά η εκφώνηση στο \texttt{hls\_config.cfg} (\texttt{pipeline\_loops=0}, \texttt{throughput\_driven=off}, \texttt{m\_axi\_max\_widen\_bitwidth=128}, \texttt{m\_axi\_alignment\_byte\_size=16}). Το \texttt{GAN\_BITS} δεν το αλλάζουμε μέσα στο \texttt{network.h}, αλλά το περνάμε ως σημαία μεταγλώττισης (\texttt{-DGAN\_BITS=4}) στη σύνθεση και στο testbench: έτσι οι σχεδιάσεις των 4, 8 και 10 bit χτίζονται από τον ίδιο ακριβώς πηγαίο κώδικα. Πρακτικά εμπόδια συναντήσαμε δύο:
 
 \begin{enumerate}
-    \item \textbf{Όριο 260 χαρακτήρων στις διαδρομές των Windows.} Όπως και στην 5η άσκηση, η παραγωγή των πυρήνων IP του Vivado αποτυγχάνει όταν το έργο βρίσκεται βαθιά μέσα στο αποθετήριο. Τα έργα του Vivado και οι χώροι εργασίας του Vitis μπήκαν σε σύντομη διαδρομή (\texttt{C:\textbackslash l6}).
+    \item \textbf{Όριο 260 χαρακτήρων στις διαδρομές των Windows.} Όπως και στην 5η άσκηση, η παραγωγή των πυρήνων IP του Vivado αποτυγχάνει όταν το έργο βρίσκεται σε φάκελο με μεγάλη διαδρομή. Τα έργα του Vivado και οι χώροι εργασίας του Vitis μπήκαν σε σύντομη διαδρομή (\texttt{C:\textbackslash l6}).
     \item \textbf{Αποτυχία της προσομοίωσης C του Vitis.} Το \texttt{vitis-run --csim} σταματούσε με σφάλμα του makefile, επειδή στον υπολογιστή υπήρχε ένα αρχείο \texttt{C:\textbackslash dev\textbackslash null} και το makefile του HLS κάνει include το \texttt{/dev/null}. Γράψαμε το \texttt{csim.sh}, που μεταγλωττίζει τον κώδικα και το testbench με τον ίδιο τον g++ του Vitis και τρέχει και τις 1000 εικόνες, οπότε η προσομοίωση δεν εξαρτάται από το makefile.
 \end{enumerate}
 
@@ -553,7 +553,7 @@ Quality over all 1000 images (generated half):
 \section{Παραδοτέα}
 % =============================================================================
 
-Όλα τα αρχεία βρίσκονται στον φάκελο \texttt{lab/Lab6/} του αποθετηρίου:
+Όλα τα αρχεία βρίσκονται στον φάκελο \texttt{lab/Lab6/} του GitHub repository μας:
 \begin{itemize}
     \item \textbf{Κώδικας:} \texttt{ex1\_baseline/src/network.cpp} (1Α/1Β), \texttt{ex1\_optimized/src/network.cpp} (1Γ--1Ε και 2), με το \texttt{hls\_config.cfg} κάθε σχεδίασης· \texttt{ex2\_bits4/} και \texttt{ex2\_bits10/} περιέχουν μόνο το \texttt{hls\_config.cfg} (ίδιος κώδικας με \texttt{-DGAN\_BITS=4} / \texttt{10}). Τα κοινά headers και το testbench της εκφώνησης βρίσκονται αναλλοίωτα στο \texttt{common/}.
     \item Εξερεύνηση χώρου σχεδίασης: \texttt{dse/*.dir} και \texttt{dse/network\_dse.cpp}· ενδιάμεσες εκδόσεις στο \texttt{results/versions/}.
