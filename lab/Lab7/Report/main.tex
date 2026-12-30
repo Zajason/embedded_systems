@@ -1,0 +1,400 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage{iftex}
+\usepackage{graphicx}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[LGR,T1]{fontenc}
+    \usepackage[greek,english]{babel}
+    \usepackage{alphabeta}
+    \addto\captionsenglish{%
+        \renewcommand{\abstractname}{Περίληψη}%
+        \renewcommand{\tablename}{Πίνακας}%
+        \renewcommand{\figurename}{Σχήμα}%
+    }
+\else
+    \usepackage{fontspec}
+    \usepackage[greek, bidi=basic, provide=*]{babel}
+    \babelprovide[import, onchar=ids fonts]{english}
+    \babelfont{rm}{Noto Sans}
+    \babelfont{sf}{Noto Sans}
+    \babelfont{tt}{Noto Sans Mono}
+\fi
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{xspace}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{babel}
+\usepackage[unicode]{hyperref}
+
+\setlength{\emergencystretch}{3em}
+
+\definecolor{codeborder}{rgb}{0.75, 0.78, 0.82}
+\definecolor{linkblue}{rgb}{0.10, 0.30, 0.65}
+\definecolor{paretored}{rgb}{0.80, 0.15, 0.15}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue
+}
+
+% Διάγραμμα Pareto: #1 = ετικέτα άξονα y, #2 = όλα τα σημεία, #3 = σημεία Pareto
+\newcommand{\paretoplot}[3]{%
+\begin{tikzpicture}
+\begin{axis}[
+    width=\linewidth, height=6.5cm,
+    xmode=log, xmin=25, xmax=700,
+    xlabel={Κύκλοι εκτέλεσης (kcycles, εκτίμηση \texttt{ttasim})}, ylabel={#1},
+    grid=major, grid style={gray!25},
+    tick label style={font=\scriptsize}, label style={font=\small},
+    legend style={font=\scriptsize, at={(0.98,0.98)}, anchor=north east},
+]
+\addplot[only marks, mark=*, mark size=2pt, color=linkblue,
+    nodes near coords, point meta=explicit symbolic,
+    every node near coord/.style={font=\tiny, anchor=south west, inner sep=1pt}]
+    coordinates {#2};
+\addlegendentry{Σημεία σχεδίασης}
+\addplot[thick, dashed, color=paretored, mark=o, mark size=3pt] coordinates {#3};
+\addlegendentry{Μέτωπο Pareto}
+\end{axis}
+\end{tikzpicture}}
+
+\title{
+    \textbf{Εθνικό Μετσόβιο Πολυτεχνείο}\\
+    \large Σχολή Ηλεκτρολόγων Μηχανικών και Μηχανικών Υπολογιστών\\
+    \vspace{0.3cm}
+    \textbf{Σχεδίαση Ενσωματωμένων Συστημάτων}\\
+    \vspace{0.2cm}
+    \Large 7η Εργαστηριακή Αναφορά: Architectural Exploration και Application Mapping σε CGRAs
+}
+\author{ΜΕΤΣΗΣ ΑΧΙΛΛΕΑΣ-ΟΔΥΣΣΕΑΣ 03117403 , ΙΑΣΩΝ-ΔΑΝΙΗΛ ΖΑΚΥΝΘΙΝΟΣ 03123408}
+\date{Δεκέμβριος 2026}
+
+\begin{document}
+
+\maketitle
+
+\vspace{0.3cm}
+
+\begin{abstract}
+Στην παρούσα εργαστηριακή άσκηση μελετάται η επίδραση του παραλληλισμού υλικού  και της ιεραρχίας μνήμης (τοπική SRAM/SPM έναντι εξωτερικής DRAM/GM) σε \textit{Coarse-Grained Reconfigurable Architectures} (CGRAs), με χρήση της πλατφόρμας \textbf{CGRA Studio}. Η εφαρμογή που επιταχύνεται είναι ο υπολογισμός ευκλείδειων αποστάσεων για 1024 ταινίες (σύστημα προτάσεων kNN σε αριθμητική σταθερής υποδιαστολής ). 
+\end{abstract}
+
+% =============================================================================
+
+\section{Ερώτημα Α: Baseline Scalar Αρχιτεκτονική (\texttt{VEC=0, TILING=0})}
+% =============================================================================
+
+Για τη βασική (baseline) υλοποίηση χρησιμοποιήθηκε η scalar αρχιτεκτονική ($8\times 3$ πλέγμα, 8 units: 1~ABU, 1~IMM, 1~LSU, 1~AGU, 1~ALU, 1~MUL, 1~RF και 1~LM με 6~IDs, χωρίς vector units), με παραμέτρους \texttt{VEC=0} και \texttt{TILING=0}. Το αποτέλεσμα της προσομοίωσης φαίνεται στο Σχήμα~\ref{fig:q1} και στον Πίνακα~\ref{tab:q1}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{q1.png}
+    \caption{Ερώτημα Α: Baseline scalar αρχιτεκτονική (\texttt{VEC=0, TILING=0, SPM=64 KiB}).}
+    \label{fig:q1}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Μετρική} & \textbf{Τιμή (Baseline Scalar)} \\
+        \midrule
+        Κύκλοι εκτέλεσης (\texttt{ttasim}) & 571.830 \\
+        Εντολές (\textit{Instructions}) & 109 \\
+        Κινήσεις (\textit{Moves}) & 1.233.447 (12/14 buses) \\
+        Χρησιμοποιούμενα PEs & 6/7  \\
+        Μέγιστο Utilization & 100\%  \\
+        Συνολικό Cell Area (με 64~KiB SPM) & 2{,}426~mm$^2$ \\
+        Logic Area (χωρίς SRAM) & 0{,}163~mm$^2$ \\
+        SRAM Area (64~KiB) & 2{,}263~mm$^2$ (93{,}3\%) \\
+        Area $\times$ Cycles (με 64~KiB SPM) & 1.387{,}28~mm$^2\cdot$kcycles \\
+        \bottomrule
+    \end{tabular}
+    \caption{Μετρήσεις της baseline scalar αρχιτεκτονικής.}
+    \label{tab:q1}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Ανάλυση Utilization:} Από τα 7 παρακολουθούμενα λειτουργικά units αξιοποιήθηκαν τα 6, ενώ το \texttt{agu\_x3y0\_fu} έμεινε εντελώς αδρανές (0\%), επιβεβαιώνοντας ότι δεν γίνεται καμία χρήση της SPM. Το μέγιστο utilization εμφανίζεται στο μοναδικό register file (\texttt{rf\_x6y0\_fu}) με \textbf{100\%}, αποτελώντας το βασικό bottleneck (198.764 πράξεις \texttt{copy}). Ακολουθούν: \texttt{alu\_x4y0\_fu} (50{,}3\%), \texttt{mul\_x5y0\_fu} (40{,}5\%), \texttt{imm\_x1y0\_fu} (26{,}1\%), \texttt{lsu\_x2y0\_fu} (11{,}6\%) και \texttt{abu} (9{,}3\%).
+    \item \textbf{Καταλληλότητα CGRA:} Ένας επιταχυντής τύπου CGRA \textbf{δεν} είναι κατάλληλος για να υποστηρίξει βέλτιστα ένα τέτοιο configuration. Η αρχιτεκτονική CGRA βασίζεται στην εκμετάλλευση υψηλού παραλληλισμού δεδομένων (DLP/SIMD) και γρήγορης πρόσβασης στην τοπική μνήμη (1 κύκλος στην SPM). Εδώ, οι 1024 ταινίες επεξεργάζονται σειριακά, όλες οι προσπελάσεις πηγαίνουν στη GM (2 κύκλοι) και το μοναδικό RF κορέννυται.
+    \item \textbf{Σχόλιο για το Area:} Από τα 2{,}426~mm$^2$ του συνολικού area, τα 2{,}263~mm$^2$ (93{,}3\%) καταναλώνονται από την αχρησιμοποίητη μνήμη SRAM των 64~KiB. Το καθαρό logic area του scalar πυρήνα είναι μόλις 0{,}163~mm$^2$ (και χωρίς τα αχρησιμοποίητα \texttt{LM bank logic}, \texttt{AGU} και το \texttt{ID} του μειώνεται ακόμη περισσότερο).
+\end{itemize}
+
+% =============================================================================
+\section{Ερώτημα Β: Scalar Αρχιτεκτονική με Tiling (\texttt{VEC=0, TILING=1, SPM = 2 KiB})}
+% =============================================================================
+
+Στο δεύτερο βήμα ενεργοποιήθηκε το flag \texttt{TILING=1} διατηρώντας την ίδια scalar αρχιτεκτονική (1~LM, 1~AGU), μειώνοντας ωστόσο την SPM στα \textbf{2~KiB} (\texttt{CGRA\_SPM\_BYTES=2048}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{q2.png}
+    \caption{Ερώτημα Β: Scalar αρχιτεκτονική με tiling (\texttt{VEC=0, TILING=1, SPM=2 KiB}).}
+    \label{fig:q2}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Μετρική} & \textbf{Α (\texttt{TILING=0, 64 KiB})} & \textbf{Β (\texttt{TILING=1, 2 KiB})} \\
+        \midrule
+        Κύκλοι εκτέλεσης (\texttt{ttasim}) & 571.830 & 571.830 \\
+        Speedup vs Baseline (Α) & 1{,}00$\times$ & 1{,}00$\times$ \\
+        Εντολές (\textit{Instructions}) & 109 & 109 \\
+        Κινήσεις (\textit{Moves}) & 1.233.447 & 1.233.447 \\
+        Utilization \texttt{agu\_x3y0\_fu} & 0\% & 0\% \\
+        Συνολικό Cell Area (mm$^2$) & 2{,}426 & 0{,}309 \\
+        SRAM Area (mm$^2$) & 2{,}263 (93{,}3\%) & 0{,}147 (47{,}4\%) \\
+        Area $\times$ Cycles (mm$^2\cdot$kcycles) & 1.387{,}28 & 176{,}94 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση baseline scalar (Α) με scalar + tiling στα 2~KiB SPM (Β).}
+    \label{tab:q2}
+\end{table}
+
+Με το προεπιλεγμένο αρχείο \texttt{calcDist.c} του παραδείγματος και παραμέτρους \texttt{-DTILING=1 -DVEC=0 -DCGRA\_SPM\_BYTES=2048}, οι κύκλοι εκτέλεσης έμειναν απολύτως αμετάβλητοι (571.830 κύκλοι, Speedup = 1{,}00$\times$), ενώ το \texttt{agu\_x3y0\_fu} παρέμεινε στο 0\%. Αντίθετα, το συνολικό area μειώθηκε δραστικά από 2{,}426~mm$^2$ σε 0{,}309~mm$^2$ αποκλειστικά λόγω της συρρίκνωσης της SRAM στα 2~KiB, ρίχνοντας το $\text{Area}\times\text{Cycles}$ στα 176{,}94~mm$^2\cdot$kcycles. Το αποτέλεσμα αυτό \textbf{δεν} είναι αποδεκτό από άποψη επιτάχυνσης, καθώς το \texttt{rf\_x6y0\_fu} παραμένει κορεσμένο στο 100\% και όλες οι προσπελάσεις εξακολουθούν να γίνονται στη GM μέσω του \texttt{lsu\_x2y0\_fu} (11{,}6\%).
+
+% =============================================================================
+\section{Ερώτημα Γ: Vector 4 Αρχιτεκτονική (\texttt{VEC=4, TILING=1})}
+% =============================================================================
+
+Στο τρίτο βήμα φορτώθηκε το \textbf{Vector 4 Preset} ($8\times 10$ πλέγμα, 34 units, 14~IDs, $5\times\text{4-lane vector units}$: \texttt{vlsu\_spm}, \texttt{valu}, \texttt{vrfa}, \texttt{vrfb}, \texttt{vmul} και 4 LM banks), με παραμέτρους \texttt{VEC=4, TILING=1}. Δοκιμάστηκαν τρία μεγέθη τοπικής μνήμης: \textbf{64~KiB}, \textbf{16~KiB} και \textbf{2~KiB} (Σχήματα~\ref{fig:q31}--\ref{fig:q33}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{q3.1.png}
+    \caption{Ερώτημα Γ: Vector 4 Preset με \texttt{SPM = 64 KiB}.}
+    \label{fig:q31}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{q3.2.png}
+    \caption{Ερώτημα Γ: Vector 4 Preset με \texttt{SPM = 16 KiB}.}
+    \label{fig:q32}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{q3.3.png}
+    \caption{Ερώτημα Γ: Vector 4 Preset με \texttt{SPM = 2 KiB}.}
+    \label{fig:q33}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Μετρική} & \textbf{SPM = 64 KiB} & \textbf{SPM = 16 KiB} & \textbf{SPM = 2 KiB} \\
+        \midrule
+        Κύκλοι εκτέλεσης (\texttt{ttasim}) & 375.273 & 375.273 & 375.273 \\
+        Speedup vs Α \& Β (571.830) & 1{,}52$\times$ & 1{,}52$\times$ & 1{,}52$\times$ \\
+        Εντολές (\textit{Instructions}) & 89 & 89 & 89 \\
+        Κινήσεις (\textit{Moves}) & 1.046.817 & 1.046.817 & 1.046.817 \\
+        Logic Area (mm$^2$) & 0{,}729 & 0{,}729 & 0{,}729 \\
+        SRAM Area (mm$^2$) & 2{,}263 (75{,}6\%) & 0{,}780 (51{,}7\%) & 0{,}419 (36{,}5\%) \\
+        Συνολικό Cell Area (mm$^2$) & 2{,}993 & 1{,}509 & 1{,}148 \\
+        Area $\times$ Cycles (mm$^2\cdot$kcycles) & 1.123{,}06 & 566{,}24 & 430{,}93 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση επιδόσεων και area στην αρχιτεκτονική Vector 4 (default kernel) για διαφορετικά μεγέθη SPM.}
+    \label{tab:q3}
+\end{table}
+
+Σε σύγκριση με τις scalar υλοποιήσεις (Α και Β), οι κύκλοι μειώθηκαν από 571.830 σε 375.273 (Speedup = 1{,}52$\times$) και οι κινήσεις στα buses από 1.233.447 σε 1.046.817 (17/28 buses). Το μεγαλύτερο utilization εντοπίζεται στο \texttt{rf\_x7y0\_fu} (70{,}7\%), ακολουθούμενο από το \texttt{rf\_x1y1\_fu} (49{,}2\%), το \texttt{alu\_x4y0\_fu} (42{,}7\%), το \texttt{imm\_x1y0\_fu} (39{,}8\%), το \texttt{alu\_x5y0\_fu} (34\%), το \texttt{mul\_x6y0\_fu} (21\%), το \texttt{rf\_x0y1\_fu} (18{,}3\%), το \texttt{lsu\_x2y0\_fu} (17{,}7\%) και το \texttt{abu} (14{,}2\%).
+
+Επειδή στις εκτελέσεις αυτές χρησιμοποιήθηκε το default \texttt{calcDist.c} (όπου τα 5 vector units και το \texttt{agu\_x3y0\_fu} έμειναν στο 0\%, \textit{6 of 15 idle}), η επιτάχυνση 1{,}52$\times$ προήλθε από τα επιπλέον scalar RFs και ALUs που εξάλειψαν τον κορεσμό του μοναδικού RF. Όσον αφορά το \textbf{trade-off Area vs SPM}, όσο αυξάνεται η SPM ($2 \rightarrow 16 \rightarrow 64$~KiB), το εμβαδόν της SRAM εκτινάσσεται ($0{,}419 \rightarrow 0{,}780 \rightarrow 2{,}263$~mm$^2$), επιδεινώνοντας δραματικά το $\text{Area}\times\text{Cycles}$ ($430{,}93 \rightarrow 566{,}24 \rightarrow 1.123{,}06$~mm$^2\cdot$kcycles).
+
+% =============================================================================
+\section{Ερώτημα Δ: Vector 8 Αρχιτεκτονική (\texttt{VEC=8, TILING=1})}
+% =============================================================================
+
+Για το ερώτημα αυτό υλοποιήθηκε το τμήμα \texttt{\#elif VEC == 8} στο αρχείο \texttt{calcDist\_template.c}, ορίζοντας τους 8-lane vector τύπους \texttt{vint} και \texttt{vuint}, τη μεταβλητή \texttt{static volatile vint lanes}, και τη συνάρτηση \texttt{store\_lanes} με βρόχο 8 επαναλήψεων:
+
+\begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{codeborder}]
+#elif VEC == 8
+/* ---- Vector 8: 8 movies per vector ---- */
+typedef int vint __attribute__((ext_vector_type(8)));
+typedef unsigned vuint __attribute__((ext_vector_type(8)));
+
+static volatile vint lanes;
+
+static inline void store_lanes(vint acc, AS_GM int *dists_hw, int i)
+{
+    lanes = acc;
+    const volatile int *l = (const volatile int *)&lanes;
+#pragma clang loop unroll(disable)
+    for (int j = 0; j < 8; j++)
+        dists_hw[i + j] = dist_q8_table[l[j]];
+}
+#endif
+\end{Verbatim}
+
+Ο κώδικας μεταφορτώθηκε στο CGRA Studio και εκτελέστηκε στο \textbf{Vector 8 Preset} ($9\times 10$ πλέγμα, 59 units, 15~IDs, $5\times\text{8-lane vector units}$ και 8 LM banks) με \texttt{SPM = 64 KiB} (Σχήμα~\ref{fig:q41}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{q4.1.png}
+    \caption{Ερώτημα Δ: Vector 8 Preset με \texttt{calcDist\_template.c} (\texttt{VEC=8, TILING=1, SPM=64 KiB}).}
+    \label{fig:q41}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Μετρική} & \textbf{Α/Β (Scalar)} & \textbf{Γ (Vector 4, 64 KiB)} & \textbf{Δ (Vector 8, 64 KiB)} \\
+        \midrule
+        Κύκλοι εκτέλεσης (\texttt{ttasim}) & 571.830 & 375.273 & \textbf{38.733} \\
+        Speedup vs Baseline (Α) & 1{,}00$\times$ & 1{,}52$\times$ & \textbf{14{,}76$\times$} \\
+        Εντολές (\textit{Instructions}) & 109 & 89 & 132 \\
+        Κινήσεις (\textit{Moves}) & 1.233.447 & 1.046.817 & 106.840 \\
+        Idle Units & 1/7 & 6/15 & \textbf{0/16} \\
+        Logic Area (mm$^2$) & 0{,}163 & 0{,}729 & 1{,}239 \\
+        SRAM Area (mm$^2$) & 2{,}263 & 2{,}263 & 2{,}741 \\
+        Συνολικό Cell Area (mm$^2$) & 2{,}426 & 2{,}993 & 3{,}980 \\
+        Area $\times$ Cycles (mm$^2\cdot$kcycles) & 1.387{,}28 & 1.123{,}06 & \textbf{154{,}17} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση επιδόσεων της υλοποίησης Vector 8 (64~KiB SPM) με τις προηγούμενες αρχιτεκτονικές.}
+    \label{tab:q4}
+\end{table}
+
+Η ενεργοποίηση του \texttt{calcDist\_template.c} με \texttt{VEC=8} και \texttt{TILING=1} αξιοποίησε \textbf{όλα} τα λειτουργικά units του CGRA (\textit{0 of 16 idle}). Οι κύκλοι εκτέλεσης μειώθηκαν δραματικά στους \textbf{38.733} (Speedup = \textbf{14{,}76$\times$} έναντι του baseline), ενώ οι κινήσεις στα buses έπεσαν στις 106.840 (24/30 buses). Το υψηλότερο utilization εμφανίζεται στο \texttt{imm\_x1y0\_fu} (57{,}7\%) και το \texttt{rf\_x0y1\_fu} (36{,}5\%), ενώ τα vector units συμμετέχουν ενεργά: \texttt{valu (ALU x8)} 29{,}1\%, \texttt{vmul (MUL x8)} 21{,}2\%, \texttt{vrfa (RF x8)} 16{,}5\%, \texttt{vrfb (RF x8)} 10{,}9\% και \texttt{vlsu\_spm (AGU x8)} 3\%.
+
+% =============================================================================
+\section{Ερώτημα Ε: Αποδοτικότητα Εμβαδού και VRF Utilization}
+% =============================================================================
+
+Παρατηρώντας τα αποτελέσματα του Ερωτήματος Δ (\texttt{VEC=8}, 64~KiB SPM), τα δύο Vector Register Files (\texttt{vrfa} και \texttt{vrfb}) παρουσίαζαν χαμηλό utilization (16{,}5\% και 10{,}9\% αντίστοιχα), ενώ η κατηγορία RF καταλάμβανε 0{,}410~mm$^2$ (33{,}1\% του logic area). Για τη βελτίωση του area efficiency, \textbf{αφαιρέθηκε το \texttt{vrfb}} (μαζί με το \texttt{ID} του) από το πλέγμα του CGRA (51 units, 14~IDs, 4 vector units). Στη συνέχεια δοκιμάστηκε και η μείωση της SPM στα \textbf{2~KiB} (Σχήματα~\ref{fig:q51} και~\ref{fig:q52}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{q5.1.png}
+    \caption{Ερώτημα Ε: Vector 8 με 1$\times$VRF (αφαιρεμένο \texttt{vrfb}) και \texttt{SPM = 64 KiB}.}
+    \label{fig:q51}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{q5.2.png}
+    \caption{Ερώτημα Ε: Vector 8 με 1$\times$VRF και \texttt{SPM = 2 KiB} (βέλτιστο σημείο λειτουργίας).}
+    \label{fig:q52}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Μετρική} & \textbf{Vec8 (2$\times$VRF, 64 KiB)} & \textbf{Vec8 (1$\times$VRF, 64 KiB)} & \textbf{Vec8 (1$\times$VRF, 2 KiB)} \\
+        \midrule
+        Κύκλοι εκτέλεσης (\texttt{ttasim}) & 38.733 & 39.757 & 44.059 \\
+        Εντολές (\textit{Instructions}) & 132 & 133 & 140 \\
+        Κινήσεις (\textit{Moves}) & 106.840 & 106.840 & 116.415 \\
+        Utilization \texttt{vrfa (RF x8)} & 16{,}5\% & 26{,}7\% & 24{,}1\% \\
+        Utilization \texttt{vrfb (RF x8)} & 10{,}9\% & --- & --- \\
+        Logic Area (mm$^2$) & 1{,}239 & 1{,}063 & 1{,}063 \\
+        SRAM Area (mm$^2$) & 2{,}741 (68{,}9\%) & 2{,}741 (72{,}0\%) & 0{,}602 (36{,}1\%) \\
+        Συνολικό Cell Area (mm$^2$) & 3{,}980 & 3{,}804 & 1{,}665 \\
+        Area $\times$ Cycles (mm$^2\cdot$kcycles) & 154{,}17 & 151{,}24 & \textbf{73{,}37} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση της Vector 8 αρχιτεκτονικής με 2 VRF (64~KiB), 1 VRF (64~KiB) και 1 VRF (2~KiB).}
+    \label{tab:q5}
+\end{table}
+
+\begin{itemize}
+    \item Στα 64~KiB, η αφαίρεση του \texttt{vrfb} επέφερε ελάχιστη επιβάρυνση στους κύκλους ($+2{,}6\%$), ανέβασε το utilization του \texttt{vrfa} ($16{,}5\% \rightarrow 26{,}7\%$), μείωσε το logic area κατά 14{,}2\% ($1{,}239 \rightarrow 1{,}063$~mm$^2$) και βελτίωσε το $\text{Area}\times\text{Cycles}$ ($154{,}17 \rightarrow 151{,}24$~mm$^2\cdot$kcycles).
+    \item Μειώνοντας την SPM στα 2~KiB, οι κύκλοι αυξήθηκαν κατά μόλις 10{,}8\% ($39.757 \rightarrow 44.059$) λόγω συχνότερων tile transfers, αλλά το συνολικό Cell Area μειώθηκε κατά 56{,}2\% ($3{,}804 \rightarrow 1{,}665$~mm$^2$). Ως αποτέλεσμα, το γινόμενο $\text{Area}\times\text{Cycles}$ έπεσε στα \textbf{73{,}37~mm$^2\cdot$kcycles}, αποτελώντας το \textbf{βέλτιστο σημείο λειτουργίας (sweet spot)} όλης της εξερεύνησης.
+\end{itemize}
+
+% =============================================================================
+\section{Ερώτημα ΣΤ: Τοποθέτηση του SQRT LUT στην Τοπική Μνήμη (\texttt{SQRT\_TABLE\_GM=0})}
+% =============================================================================
+
+Στο τελευταίο ερώτημα ορίστηκε \texttt{SQRT\_TABLE\_GM=0}, ώστε ο πίνακας αναζήτησης τετραγωνικών ριζών (\textit{SQRT LUT}, μεγέθους 12{,}5~KiB) να τοποθετηθεί στην SPM αντί για την GM. Λόγω της απαίτησης χωρητικότητας ($\ge 32$~KiB SPM), οι μετρήσεις έγιναν με \texttt{SPM = 64 KiB} τόσο στο Vector 4 όσο και στο Vector 8 preset (Σχήματα~\ref{fig:q62} και~\ref{fig:q61}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{q6.2.png}
+    \caption{Ερώτημα ΣΤ: Vector 4 με \texttt{SQRT\_TABLE\_GM=0} και \texttt{SPM = 64 KiB}.}
+    \label{fig:q62}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{Q6.1.png}
+    \caption{Ερώτημα ΣΤ: Vector 8 με \texttt{SQRT\_TABLE\_GM=0} και \texttt{SPM = 64 KiB}.}
+    \label{fig:q61}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Μετρική} & \textbf{Vec4 (\texttt{SQRT\_GM=0})} & \textbf{Vec8 (\texttt{SQRT\_GM=1})} & \textbf{Vec8 (\texttt{SQRT\_GM=0})} \\
+        \midrule
+        Μέγεθος SPM & 64~KiB & 64~KiB & 64~KiB \\
+        Κύκλοι εκτέλεσης (\texttt{ttasim}) & 53.581 & 38.733 & 37.709 \\
+        Εντολές (\textit{Instructions}) & 131 & 132 & 131 \\
+        Κινήσεις (\textit{Moves}) & 170.960 & 106.840 & 107.864 \\
+        SRAM Area (mm$^2$) & 2{,}263 (75{,}6\%) & 2{,}741 (68{,}9\%) & 2{,}741 (68{,}9\%) \\
+        Συνολικό Cell Area (mm$^2$) & 2{,}993 & 3{,}980 & 3{,}980 \\
+        Area $\times$ Cycles (mm$^2\cdot$kcycles) & 160{,}35 & 154{,}17 & 150{,}09 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Σύγκριση επιδόσεων και εμβαδού με το SQRT LUT στην SPM (\texttt{SQRT\_TABLE\_GM=0}) έναντι της GM (\texttt{SQRT\_TABLE\_GM=1}).}
+    \label{tab:q6}
+\end{table}
+
+Η μεταφορά του SQRT LUT στην τοπική μνήμη αξιοποίησε όλα τα λειτουργικά units (\textit{0 idle}) τόσο στο Vector 4 (53.581 κύκλοι, $\text{Area}\times\text{Cycles} = 160{,}35$) όσο και στο Vector 8 (37.709 κύκλοι, $\text{Area}\times\text{Cycles} = 150{,}09$). Ωστόσο, συγκρίνοντας απευθείας τις δύο υλοποιήσεις Vector 8 στα 64~KiB SPM, το κέρδος σε ταχύτητα είναι οριακό (μόλις 1.024 κύκλοι λιγότεροι, δηλαδή $-2{,}6\%$), αφού κάθε μία από τις 1024 ταινίες εκτελεί μόνο ένα lookup στον πίνακα (με 1 κύκλο αντί για 2). Παρότι σε σταθερή μνήμη 64~KiB το $\text{Area}\times\text{Cycles}$ βελτιώνεται οριακά ($154{,}17 \rightarrow 150{,}09$), το optimization αυτό \textbf{δεν} αποτελεί καλό συνολικό trade-off, καθώς το LUT δεσμεύει μόνιμα μεγάλο χώρο στην SRAM και εμποδίζει τη συρρίκνωση της SPM στα 2~KiB (όπου το Vector 8 με 1$\times$VRF και \texttt{SQRT\_TABLE\_GM=1} πέτυχε $\text{Area}\times\text{Cycles} = 73{,}37$~mm$^2\cdot$kcycles).
+
+% =============================================================================
+\section{Συγκεντρωτικά Αποτελέσματα και Ανάλυση Pareto}
+% =============================================================================
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lcccccc}
+        \toprule
+        \textbf{Configuration} & \textbf{SPM} & \textbf{Cycles} & \textbf{Speedup vs A} & \textbf{Area (mm$^2$)} & \textbf{Area$\times$Cycles} & \textbf{Idle} \\
+        \midrule
+        A: Scalar (\texttt{VEC=0, TILING=0}) & 64~KiB & 571.830 & 1{,}00$\times$ & 2{,}426 & 1.387{,}28 & 1/7 \\
+        B: Scalar (\texttt{VEC=0, TILING=1}) & 2~KiB & 571.830 & 1{,}00$\times$ & 0{,}309 & 176{,}94 & 1/7 \\
+        C: Vector 4 (default kernel) & 64~KiB & 375.273 & 1{,}52$\times$ & 2{,}993 & 1.123{,}06 & 6/15 \\
+        C: Vector 4 (default kernel) & 16~KiB & 375.273 & 1{,}52$\times$ & 1{,}509 & 566{,}24 & 6/15 \\
+        C: Vector 4 (default kernel) & 2~KiB & 375.273 & 1{,}52$\times$ & 1{,}148 & 430{,}93 & 6/15 \\
+        D: Vector 8 (2$\times$VRF) & 64~KiB & 38.733 & 14{,}76$\times$ & 3{,}980 & 154{,}17 & 0/16 \\
+        E: Vector 8 (1$\times$VRF) & 64~KiB & 39.757 & 14{,}38$\times$ & 3{,}804 & 151{,}24 & 0/15 \\
+        \textbf{E: Vector 8 (1$\times$VRF, sweet spot)} & \textbf{2~KiB} & \textbf{44.059} & \textbf{12{,}98$\times$} & \textbf{1{,}665} & \textbf{73{,}37} & \textbf{0/15} \\
+        F: Vector 4 (\texttt{SQRT\_TABLE\_GM=0}) & 64~KiB & 53.581 & 10{,}67$\times$ & 2{,}993 & 160{,}35 & 0/15 \\
+        F: Vector 8 (\texttt{SQRT\_TABLE\_GM=0}) & 64~KiB & 37.709 & 15{,}16$\times$ & 3{,}980 & 150{,}09 & 0/16 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Συνολική σύγκριση όλων των αρχιτεκτονικών επιλογών της 7ης εργαστηριακής άσκησης.}
+    \label{tab:summary}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \paretoplot{Cell Area (mm$^2$)}{(571.83,2.426)[A] (571.83,0.309)[B] (375.27,2.993)[C64] (375.27,1.509)[C16] (375.27,1.148)[C2] (38.73,3.980)[D] (39.76,3.804)[E64] (44.06,1.665)[E2] (53.58,2.993)[F4] (37.71,3.980)[F8]}{(37.71,3.980) (44.06,1.665) (571.83,0.309)}
+    \caption{Ανάλυση Pareto Εμβαδού--Καθυστέρησης (λογαριθμική κλίμακα στον άξονα κύκλων). Με κόκκινο επισημαίνεται το μέτωπο Pareto: \textbf{B} (ελάχιστο area), \textbf{E2} (βέλτιστο trade-off Area$\times$Cycles = 73{,}37) και \textbf{F8} (ελάχιστοι κύκλοι).}
+    \label{fig:pareto}
+\end{figure}
+
+\end{document}
